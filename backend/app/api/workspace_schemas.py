@@ -68,13 +68,20 @@ class Checks(WireModel):
 
 
 class Review(WireModel):
+    extracted_title: str = Field(default="", max_length=200)
+    event_type: str = Field(default="", max_length=200)
+    target_classroom: str = Field(default="", max_length=120)
+    deadline: str = Field(default="", max_length=10)
+    amounts: str = Field(default="", max_length=10000)
+    parent_action: str = Field(default="", max_length=1000)
+    priority: Literal["standard", "important", "urgent"] | None = None
     revision: int = Field(ge=1)
     mode: Literal["manual"] = "manual"
     event: str = Field(default="", max_length=200)
     date: str = Field(default="", max_length=10)
     time: str = Field(default="", max_length=5)
     location: str = Field(default="", max_length=200)
-    numbers: str = Field(default="", max_length=1000)
+    numbers: str = Field(default="", max_length=10000)
     checks: Checks = Field(default_factory=Checks)
     approved_at: str | None = None
 
@@ -84,6 +91,7 @@ class ReviewInput(RevisionInput):
 
 
 class AnnouncementOutput(DraftInput):
+    processing_data: dict | None = None
     id: UUID
     revision: int
     saved_at: str

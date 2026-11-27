@@ -12,7 +12,10 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     seed_demo: bool = True
     db_wait_seconds: int = Field(default=60, ge=1, le=300)
-    # Reserved credentials: never loaded into a live provider in Phase 1.
+    # Extraction requires explicit Gemini selection; other adapters remain placeholders.
+    extraction_provider: str = "local"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-2.5-flash"
     ai_api_key: SecretStr | None = None
     translation_api_key: SecretStr | None = None
     speech_api_key: SecretStr | None = None

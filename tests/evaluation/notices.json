@@ -1,0 +1,231 @@
+[
+  {
+    "text": "Meeting on 30 November 2026 at 10 AM in Room 101.",
+    "expected": {
+      "eventType": "meeting",
+      "eventDate": "2026-11-30",
+      "eventTime": "10:00",
+      "venue": "Room 101",
+      "title": "Meeting",
+      "targetClassroom": null,
+      "deadline": null,
+      "numbers": [
+        "30",
+        "2026",
+        "10",
+        "101"
+      ],
+      "amounts": [],
+      "parentAction": null,
+      "priority": null
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Sports day tomorrow at 9 AM in the playground.",
+    "expected": {
+      "eventType": "sports day",
+      "eventDate": "2026-11-28",
+      "eventTime": "09:00"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Exam today at 14:30 in Room 202.",
+    "expected": {
+      "eventType": "exam",
+      "eventDate": "2026-11-27",
+      "eventTime": "14:30"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Assembly day after tomorrow at 8 AM in the hall.",
+    "expected": {
+      "eventType": "assembly",
+      "eventDate": "2026-11-29",
+      "eventTime": "08:00"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Meeting on 2026-12-02 at 12 PM in Room 10.",
+    "expected": {
+      "eventDate": "2026-12-02",
+      "eventTime": "12:00"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Field trip on 3 December 2026 at 6 AM. Please bring water.",
+    "expected": {
+      "eventType": "field trip",
+      "eventDate": "2026-12-03",
+      "parentAction": "Please bring water"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Grade 2-A exam on 4 December 2026 at 11 AM.",
+    "expected": {
+      "targetClassroom": "Grade 2-A",
+      "eventDate": "2026-12-04"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Class 3 meeting tomorrow at 5 PM.",
+    "expected": {
+      "targetClassroom": "Class 3",
+      "eventTime": "17:00"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Urgent fee reminder. Pay INR 500 by 5 December 2026.",
+    "expected": {
+      "priority": "urgent",
+      "deadline": "2026-12-05",
+      "amounts": [
+        "INR 500"
+      ]
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Please pay fees of ₹1,200 before 2026-12-01.",
+    "expected": {
+      "deadline": "2026-12-01",
+      "amounts": [
+        "₹1,200"
+      ]
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Fee reminder: pay Rs. 250 by tomorrow.",
+    "expected": {
+      "eventType": "fee reminder",
+      "deadline": "2026-11-28",
+      "amounts": [
+        "Rs. 250"
+      ]
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Important meeting on 31 December 2026 at 7 PM.",
+    "expected": {
+      "priority": "important",
+      "eventDate": "2026-12-31",
+      "eventTime": "19:00"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Holiday on 1 January 2027.",
+    "expected": {
+      "eventType": "holiday",
+      "eventDate": "2027-01-01",
+      "eventTime": null
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Reading activity tomorrow. Please bring a notebook.",
+    "expected": {
+      "eventType": "reading activity",
+      "eventDate": "2026-11-28",
+      "venue": null
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Meeting on 03/04/2026 at 10 AM.",
+    "expected": {
+      "eventDate": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Meeting on 31 February 2026.",
+    "expected": {
+      "eventDate": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Meeting on 2026-11-30 or 2026-12-01.",
+    "expected": {
+      "eventDate": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Meeting next Monday.",
+    "expected": {
+      "eventDate": null,
+      "eventTime": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Please attend soon.",
+    "expected": {
+      "eventDate": null,
+      "venue": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Meeting at 9.",
+    "expected": {
+      "eventTime": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Exam on 13/12/2026 at 25:00.",
+    "expected": {
+      "eventDate": "2026-12-13",
+      "eventTime": null
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "Meeting on 30 November at 10 AM.",
+    "expected": {
+      "eventDate": null,
+      "eventTime": "10:00"
+    },
+    "warningExpected": true
+  },
+  {
+    "text": "School picnic on December 3, 2026 at 9 AM. Bring two bottles of water.",
+    "expected": {
+      "eventType": "picnic",
+      "eventDate": "2026-12-03",
+      "eventTime": "09:00",
+      "parentAction": "Bring two bottles of water"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Pay five hundred rupees by 5 December 2026.",
+    "expected": {
+      "amounts": [
+        "INR 500"
+      ],
+      "deadline": "2026-12-05"
+    },
+    "warningExpected": false
+  },
+  {
+    "text": "Meeting on 2026-12-01 at 9 AM or 10 AM in Room 101.",
+    "expected": {
+      "eventDate": "2026-12-01",
+      "eventTime": null
+    },
+    "warningExpected": true
+  }
+]

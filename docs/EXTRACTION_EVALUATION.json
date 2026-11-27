@@ -1,0 +1,33 @@
+{
+  "provider": "local",
+  "notices": 25,
+  "labelledFields": 66,
+  "exactMatches": 63,
+  "accuracy": 0.9545454545454546,
+  "warningDetectionMatches": 25,
+  "warningDetectionCases": 25,
+  "referenceTimestamp": "2026-11-27T06:00:00+00:00",
+  "failures": [
+    {
+      "case": 23,
+      "field": "eventType",
+      "expected": "picnic",
+      "actual": null
+    },
+    {
+      "case": 23,
+      "field": "eventDate",
+      "expected": "2026-12-03",
+      "actual": null
+    },
+    {
+      "case": 24,
+      "field": "amounts",
+      "expected": [
+        "INR 500"
+      ],
+      "actual": []
+    }
+  ],
+  "scope": "Small English development benchmark including unsupported phrasing; null labels included; no Gemini accuracy measured."
+}

@@ -1,4 +1,4 @@
-# AUDIRE architecture — Phases 1–3
+# AUDIRE architecture — Phases 1–4
 
 ## Runtime and boundaries
 
@@ -105,3 +105,18 @@ Content, audience, priority or language edits require an expected revision. Edit
 Eligibility joins current active enrollments, active selected classrooms and contacts with granted consent. Unknown/revoked consent is excluded. Explicit recipient selection cannot bypass these predicates. Consent changes record evidence/time and audit information. Opt-out or unknown consent cancels pending/queued deliveries and queued attempts atomically. Existing archived classroom assignments may be retained when editing a parent, but new assignments to archived classrooms are rejected. No new real calls or provider jobs are created.
 
 Local storage remains suitable only for display preferences and optional identifiers used to reopen a server record. Legacy Phase 2 browser approvals are never trusted as persistent approvals. CSV import, production identity, AI, audio generation, dispatch workers and telephony callbacks remain later work.
+
+
+## Phase 4 processing and verification
+
+Phase 4 supersedes Phase 3's blank-field processing. `WorkspaceService.process` locks the revision, checks eligibility, transitions through processing and invokes the strict extraction port in `app/processing/engine.py`. Processing is synchronous; the UI shows an indeterminate busy state, not fabricated progress percentages. A durable worker and retry/outbox policy remain later work.
+
+The processing-specific `ExtractionProvider` requires original text plus a timezone-aware creation timestamp and returns an `Extraction` schema. This replaces the legacy demo bundle's empty extraction placeholder for actual announcement processing; the old bundle remains isolated for its translation/speech/telephony placeholders. `LocalProvider` uses supported English templates, regex and calendar parsing without network access. Explicit `EXTRACTION_PROVIDER=gemini` plus `GEMINI_API_KEY` enables Gemini structured JSON extraction; schema violations, network/provider errors and timeouts fall back locally with a sanitized explanation. Credentials alone do not select Gemini or enable calls. The backend app network permits optional outbound extraction while the database stays internal.
+
+Migration `0003_processing` adds nullable JSON `Announcement.processing_data`. It stores the revision, provider, fallback reason, original extraction including nulls/missing/ambiguous fields, creation reference, deterministic check results and a separate empty AI-assessment array. The original text remains unchanged. The teacher's corrected values live in the existing manual review with approval timestamp/revision. Content or targeting edits snapshot all current evidence, increment revision and clear processing and approval; old revisions remain inspectable in persistence.
+
+Relative today/tomorrow/day-after-tomorrow resolve against **announcement creation time in Asia/Kolkata**, including after later edits; they do not use processing wall-clock time. Conflicting/invalid/ambiguous supported dates and times fail verification. Exact supported date/time/deadline, INR amount, numerical token, venue and classroom-source comparisons run independently of the extraction vendor on each saved review and immediately before approval. Weekday/date contradictions and deadline-after-event errors fail. Unknown or unsupported facts produce warnings and require teacher confirmation; deterministic checks do not establish truth for arbitrary language. No AI confidence score is used as authority.
+
+Critical failures block approval on the server. Corrections must match unambiguous source facts; ambiguity/conflicts require editing the original into explicit wording and processing the new revision. This conservative choice avoids silently selecting one interpretation. Existing Phase 3 manual records without processing evidence retain their manual approval path; reprocessing a draft creates Phase 4 evidence. Source date/time/location remain required by the existing approval contract, even for notices whose natural format omits them. Translation, speech, dispatch and acknowledgement behavior are unchanged.
+
+Gemini uses the official [structured output API](https://ai.google.dev/gemini-api/docs/structured-output). The adapter has strict response-shape/calendar validation and bounded HTTP reads/timeouts; live credentials were not used in verification. Evaluation fixtures and measured output are in `tests/evaluation/notices.json` and `docs/EXTRACTION_EVALUATION.json`.

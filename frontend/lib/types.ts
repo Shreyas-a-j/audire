@@ -31,6 +31,13 @@ export type Draft = {
   savedAt: string | null;
 };
 export type Review = {
+  extractedTitle?: string;
+  eventType?: string;
+  targetClassroom?: string;
+  deadline?: string;
+  amounts?: string;
+  parentAction?: string;
+  priority?: Priority | null;
   revision: number;
   mode: "sample" | "manual";
   event: string;

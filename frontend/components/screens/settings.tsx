@@ -221,8 +221,17 @@ export default function Settings() {
                 </span>
                 <span className="status status-neutral">External tool</span>
               </div>
+              <div>
+                <Languages size={18} aria-hidden="true" />
+                <span>
+                  <strong>Announcement extraction</strong>
+                  <small>
+                    Local parser available; actual provider shown per review
+                  </small>
+                </span>
+                <span className="status status-neutral">Available</span>
+              </div>
               {[
-                "AI extraction",
                 "Translation & back-translation",
                 "Speech generation",
                 "Telephony & callbacks",
@@ -239,9 +248,9 @@ export default function Settings() {
             </div>
           </Panel>
           <Notice title="Credentials stay on the server.">
-            Optional provider credentials are reserved for later phases. There
-            is no credential entry or live-provider activation in this
-            interface.
+            Gemini extraction is optional and configured on the server. Local
+            processing works without credentials. Translation, speech and
+            telephony integrations remain pending.
           </Notice>
           <div className="settings-principle">
             <ShieldCheck size={23} aria-hidden="true" />

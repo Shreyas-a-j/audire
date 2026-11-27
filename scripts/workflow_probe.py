@@ -40,12 +40,23 @@ if mode == "create":
     body = {"title": f"Fictional persistent draft {suffix}", "text": "Dear parents, the demonstration meeting is on 2 December 2026 at 9 AM in the demonstration room.", "classroomIds": [room["id"]], "audience": "all", "recipientIds": [], "priority": "important", "language": "en"}
     draft = api("/announcements", "POST", body, 201)
     state = {"room": room, "parent": parent, "parentBody": parent_body, "draft": draft, "body": body, "deliveryCount": len(api("/deliveries"))}
+    evidence = api("/announcements", "POST", {**body, "title": f"Fictional approved evidence {suffix}"}, 201)
+    evidence_path = "/announcements/" + evidence["id"]
+    processed = api(evidence_path + "/process", "POST", {"revision": 1})
+    review = {**processed["review"], "event": "Demonstration meeting", "location": "Demonstration room", "checks": {"details": True, "numbers": True, "audience": True, "language": True}}
+    state["evidence"] = api(evidence_path + "/approve", "POST", {"revision": 1, "review": review})
+    assert state["evidence"]["processingData"]["extracted"]["eventDate"] == "2026-12-02"
     (folder / "state.json").write_text(json.dumps(state))
     jar.save(ignore_discard=True, ignore_expires=True)
     print("PASS classroom, parent, enrollment and draft committed through frontend proxy; identifiers stored for restart check")
 else:
     state = json.loads((folder / "state.json").read_text())
     api("/demo/session")  # Opaque database session survives recreation too.
+    evidence = api("/announcements/" + state["evidence"]["id"])
+    assert evidence["status"] == "approved"
+    assert evidence["review"] == state["evidence"]["review"]
+    assert evidence["processingData"] == state["evidence"]["processingData"]
+    print("PASS extracted data, deterministic checks, corrected review and approval survived container recreation")
     room = next(item for item in api("/classrooms") if item["id"] == state["room"]["id"])
     parent = next(item for item in api("/parents") if item["id"] == state["parent"]["id"])
     draft = api("/announcements/" + state["draft"]["id"])

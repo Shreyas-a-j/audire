@@ -371,7 +371,7 @@ export function WorkspaceProvider({
                 },
               ),
             );
-          }, "Announcement saved and opened for manual verification. No AI service was called."),
+          }, "Announcement saved and opened for manual verification. Provider mode and verification results are shown on the review screen."),
         saveReview: () =>
           mutate(async () => {
             if (!activeAnnouncement || !workspace.review)
@@ -390,7 +390,7 @@ export function WorkspaceProvider({
                 },
               ),
             );
-          }, "Manual verification saved to the school database."),
+          }, "Verification saved and deterministic source checks recalculated."),
         approveReview: () =>
           mutate(async () => {
             if (!activeAnnouncement || !workspace.review)

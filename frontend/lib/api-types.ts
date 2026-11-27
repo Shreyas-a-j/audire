@@ -28,6 +28,19 @@ export type AnnouncementStatus =
   | "failed"
   | "cancelled";
 export type ApiAnnouncement = Draft & {
+  processingData?: {
+    provider: "local" | "gemini";
+    reference: string;
+    timezone: string;
+    fallbackReason: string | null;
+    extracted: { missing: string[]; ambiguous: string[] };
+    checks: {
+      name: string;
+      status: "passed" | "warning" | "failed" | "not_applicable";
+      message: string;
+      source: "deterministic";
+    }[];
+  } | null;
   id: string;
   status: AnnouncementStatus;
   isArchived: boolean;

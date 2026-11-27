@@ -31,6 +31,9 @@ services:
       DATABASE_URL: postgresql+psycopg://audire:audire_local@db:5432/audire
       DEMO_MODE: ${DEMO_MODE:-true}
       SEED_DEMO: ${SEED_DEMO:-true}
+      EXTRACTION_PROVIDER: ${EXTRACTION_PROVIDER:-local}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
       AI_API_KEY: ${AI_API_KEY:-}
       TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
       SPEECH_API_KEY: ${SPEECH_API_KEY:-}

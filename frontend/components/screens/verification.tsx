@@ -119,7 +119,10 @@ export default function Verification({ initialId }: { initialId?: string }) {
     !!review.numbers.trim() &&
     !!absoluteEventTime(review.date, review.time) &&
     Object.values(review.checks).every(Boolean) &&
-    !locked;
+    !locked &&
+    !activeAnnouncement.processingData?.checks.some(
+      (check) => check.status === "failed",
+    );
   const checks: {
     key: keyof Review["checks"];
     label: string;
@@ -176,13 +179,55 @@ export default function Verification({ initialId }: { initialId?: string }) {
         title={
           approved
             ? "Teacher approval saved. No calls placed."
-            : "Manual verification · AI extraction is not connected."
+            : "Extraction suggestions · teacher verification required."
         }
       >
         {approved
           ? "The current revision and teacher verification are stored in the school database. Editing the announcement requires renewed approval."
-          : "Enter structured details and check them against the original. This message has not been automatically extracted, translated, back-translated or converted to audio."}
+          : "Inspect the extraction, correct unknown or incorrect fields, then save verification to rerun source checks. Translation and audio remain disconnected."}
       </Notice>
+      {activeAnnouncement.processingData && (
+        <Panel
+          title={`Active provider: ${activeAnnouncement.processingData.provider === "local" ? "Local deterministic fallback" : "Gemini"}`}
+          description="Local parsing supports limited English notice formats, not unrestricted natural language."
+        >
+          <p>
+            Creation reference:{" "}
+            {new Date(
+              activeAnnouncement.processingData.reference,
+            ).toLocaleString("en-IN", {
+              timeZone: "Asia/Kolkata",
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}{" "}
+            · Asia/Kolkata. Relative dates use creation time.
+          </p>
+          {activeAnnouncement.processingData.fallbackReason && (
+            <Notice variant="warning">
+              {activeAnnouncement.processingData.fallbackReason}
+            </Notice>
+          )}
+          <p>
+            Initially unknown fields:{" "}
+            {activeAnnouncement.processingData.extracted.missing.join(", ") ||
+              "None detected"}
+          </p>
+          {!!activeAnnouncement.processingData.extracted.ambiguous.length && (
+            <Notice variant="warning" title="Extraction review notes · provider reported">
+              {activeAnnouncement.processingData.extracted.ambiguous.join(" ")}
+            </Notice>
+          )}
+          {activeAnnouncement.processingData.checks.map((check, i) => (
+            <Notice
+              key={i}
+              variant={check.status === "failed" ? "warning" : "info"}
+              title={`${check.name}: ${check.status} · deterministic`}
+            >
+              {check.message}
+            </Notice>
+          ))}
+        </Panel>
+      )}
       <div className="verification-grid">
         <div className="stack">
           <fieldset disabled={approved || locked || busy}>
@@ -273,7 +318,7 @@ export default function Verification({ initialId }: { initialId?: string }) {
             {approved
               ? "The school database has the approved revision."
               : !eligible
-                ? "Complete valid event details, all four checks and an eligible audience to enable approval."
+                ? "Complete valid event details, all four checks and an eligible audience. Save verification to rerun any failed source checks."
                 : "Approval is stored in the database. It does not schedule calls."}
           </p>
           <Button

@@ -425,8 +425,8 @@ export default function Studio({
               before approval.
               <br />
               <span className="muted">
-                Processing saves the draft and opens manual verification; no AI
-                service is called.
+                Processing saves the draft, extracts supported details and opens
+                teacher verification. The active provider is shown there.
               </span>
             </p>
             <div className="button-group">
@@ -452,7 +452,8 @@ export default function Studio({
                   activeAnnouncement?.status === "completed"
                 }
               >
-                Process announcement <ArrowRight size={16} aria-hidden="true" />
+                {busy ? "Processing / saving…" : "Process announcement"}{" "}
+                <ArrowRight size={16} aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -499,7 +500,7 @@ export default function Studio({
         open={sampleDialog}
         onClose={() => setSampleDialog(false)}
         title="Replace this draft with the sample?"
-        description="Your current text, audience and review checks will be replaced in this tab. The sample is text only; event details still require manual entry and verification."
+        description="Your current text, audience and review checks will be replaced in this tab. The sample is text only; extracted details still require teacher verification."
       >
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setSampleDialog(false)}>

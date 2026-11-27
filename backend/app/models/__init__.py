@@ -177,6 +177,7 @@ class Announcement(Entity, Base):
     classroom_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
     title: Mapped[str] = mapped_column(String(200))
     original_text: Mapped[str] = mapped_column(Text)
+    processing_data: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     verified_text: Mapped[str | None] = mapped_column(Text)
     source_language: Mapped[str] = mapped_column(String(10), default="en")
     status: Mapped[str] = mapped_column(String(30), default="draft", index=True)

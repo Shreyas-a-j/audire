@@ -1,5 +1,64 @@
 # AUDIRE implementation progress
 
+## Phase 4 — intelligent extraction and verification
+
+Implemented on 28 November 2026. Existing teacher/roster/draft/history/delivery workflows and the paper-like interface are preserved. Dispatch remains disabled.
+
+### Completed
+
+- Strict extraction schema and processing provider port with Gemini REST and local deterministic implementations. Extracts title, event type, target classroom, event date/time, venue, deadline, numerical tokens, INR amounts, parent action, priority and missing/ambiguous information. Unknown facts remain null in extraction and blank editable review fields.
+- Default keyless parsing of common English notices. Optional Gemini requires explicit provider selection plus a server-side key. Network errors, malformed JSON/schema responses and timeout failures return local results with a sanitized fallback explanation. Other provider adapters remain isolated placeholders.
+- Creation-time Asia/Kolkata relative-date resolution, absolute calendar conversion, ambiguous numeric/weekday/vague-expression warnings, invalid dates/times, conflicting dates/times, weekday contradictions and deadline ordering checks. Independent mentions of tomorrow and day-after-tomorrow are treated as a conflict.
+- Deterministic source comparisons for supported dates/times/deadlines, all raw numerical tokens, INR amounts/currency, classroom identifiers and venues. Results explicitly distinguish passed, warning, failed and not applicable. Provider-reported ambiguity notes are displayed separately; no AI assessment or confidence score is fabricated.
+- Server-side approval blocking on unresolved failed deterministic checks, with revalidation on every review save and approval. Teachers can edit every extracted fact. Source conflicts require matching source facts or editing/reprocessing an explicit new revision. Existing consent, required fields and revision checks remain active.
+- Reversible `0003_processing` migration stores revision/provider/reference/original extraction/check evidence. Original text is retained; teacher corrections and approved revision remain in manual review. Editing approved content snapshots prior evidence and clears current processing/approval.
+- Studio busy feedback, actual provider label, limited-parser explanation, creation-time IST reference, initially unknown fields, provider ambiguity notes, editable structured fields and recalculated check results. Settings and phase labels reflect available extraction. No recording API, translation, speech or call capability was introduced.
+- Labelled 25-notice evaluation corpus and reproducible metric script, plus regression tests covering strict Gemini shape rejection, safe fallback, critical checks, creation-time timezone handling, long editor input, source editing and preserved revision evidence.
+
+### Measured evaluation
+
+Run: `.venv/bin/python scripts/evaluate_extraction.py docs/EXTRACTION_EVALUATION.json` (backend dependencies installed in that environment).
+
+The local parser matched **63 of 66 labelled fields: 95.45% exact-match accuracy across 25 notices**. Ambiguity-warning presence matched **25/25 explicit boolean labels**. Null expected values count as labelled fields. This is a small development corpus containing supported templates and selected unsupported cases, not a held-out/general-language benchmark. It measures selected labelled fields rather than all output fields. Gemini accuracy was not measured.
+
+Three measured misses are retained in the committed JSON report: “picnic” event recognition, a month-first “December 3, 2026” date and the spelled-out amount “five hundred rupees”. The parser returned null/empty rather than inventing those values. Ordinary notices, school events, fee reminders, relative dates, missing details, invalid dates/times, conflicting dates/times and ambiguous weekday/numeric dates are included. The initially narrower corpus scored 51/51; the expanded report above supersedes that preliminary result.
+
+### Actual verification
+
+| Check | Executed command | Result |
+| --- | --- | --- |
+| Backend/integration/quality | `./scripts/test.sh` | **76 tests passed in 11.59s**, no warnings; no migration drift; full downgrade/upgrade and Ruff lint/format checks passed |
+| Frontend install | `npm ci --prefix frontend` | Passed |
+| Frontend behaviour | `npm run test --prefix frontend` | **23 tests passed**, zero failures |
+| Type checking | `npm run typecheck --prefix frontend` | Passed |
+| Production build | `npm run build --prefix frontend` | Passed; welcome, all workspace routes and same-origin API proxy built |
+| Configuration/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env` or keys; default frontend port 3000; all three application services healthy |
+| HTTP/API smoke | `./scripts/smoke.sh` | Passed; server-rendered welcome, session/proxy reads, eight workspace routes, health/readiness at `0003_processing`, preserved counts and NULL demo phones |
+| Full volume recreation | `./scripts/check_persistence.sh` | Passed; independent marker plus session, roster, draft, original extraction, deterministic checks, corrected review and approved revision survived `down` and rebuild; smoke rerun passed; no call jobs created |
+| Browser workflow | Actual local Chromium demonstration entry → type fictional notice → process → wrong-time save → corrected-time save → teacher checks → approve | Passed: local mode and source results visible, wrong time failed, correction passed, approval persisted. No console warnings/errors. Desktop client/scroll widths both 1650px; narrow viewport observed widths both 383px, with no horizontal overflow |
+| Patch hygiene | `git diff --check` | Passed |
+
+During verification, long source actions could exceed the existing manual-review field bound; oversized local action/venue suggestions now remain unknown, Gemini suggestion strings are bounded, and critical number/amount capacity preserves supported 5,000-character sources. A new regression test initially used PUT for the existing PATCH route; its method was corrected and the final full suite passed. Browser automation's first label lookup for a time field did not resolve; the observed field ID worked and the actual save/correct/approve flow passed.
+
+### Decisions and known limitations
+
+- Processing is synchronous with an indeterminate UI busy state and bounded Gemini HTTP timeout. Durable jobs, cancellation, retry/backoff, provider rate limiting and operational tracing remain unfinished.
+- Local parsing supports limited English formats only: ISO, day/full-month/year, unambiguous numeric day/month/year, today/tomorrow/day-after-tomorrow, AM/PM or 24-hour clocks, specific event/venue/classroom patterns and digit-based INR amounts. It does not provide unrestricted language understanding, Hindi/Kannada extraction, spelled-out numbers or month-first dates. Complex multi-event/time wording is conservatively blocked or left unknown.
+- Supported ambiguity/conflicts must be corrected in the source; entering a preferred interpretation in structured fields alone does not bypass the safeguard. Unsupported wording relies on explicit teacher review. Exact raw numerical-token preservation can reject harmless formatting changes, e.g. zero-padded date numbers; preserve the source tokens in the critical-number field.
+- The existing approval contract still requires event/date/time/location and all four confirmations. Notices such as fee reminders that naturally omit some of these require manual clarification; nullable notice-type-specific approval rules remain future work.
+- Extraction title/priority/classroom are suggestions separate from operational draft metadata. Change title/priority/recipient selection in the studio, which creates a new revision and invalidates approval. No automatic targeting change is made from model output.
+- Legacy Phase 3 review records without processing evidence retain their existing manual path. New processing creates Phase 4 evidence; approved historical records are preserved. Production identity remains separate from the demonstration session.
+- Live Gemini was **not exercised** because no credentials were configured. HTTP request/schema validation and failure fallback were tested with mocked responses/errors. Provider-reported notes remain distinct from deterministic evidence; `aiAssessments` is empty.
+- Evaluation is intentionally small and not multilingual or held out. Actual Wispr Flow dictation, assistive technology and broader cross-browser certification were not exercised; the standard text-input path was used.
+- No known Phase 4 startup blocker remains. Fictional records created by browser/persistence probes remain in the demo database, with NULL phones. Production authentication, CSV import, translations/back-translations, audio, queues, telephony, callbacks/retries and parent-response ingestion remain unfinished.
+
+### Changed areas and recommended Phase 5 work
+
+Changes cover the processing engine, optional provider configuration, nullable processing-evidence migration/model, review/API/service contracts, studio/verification/settings integration, phase labels, evaluation corpus/report/runner, backend regressions, persistence probe and architecture/API/design/agent/readme/progress documentation. Git records the exact file manifest.
+
+For Phase 5, establish revision-pinned translation/back-translation with preservation checks for dates, amounts and other critical values; expand the labelled corpus with independently authored multilingual/unsupported examples; validate Gemini with explicitly supplied test credentials. Keep human approval and current-consent rechecks ahead of any later dispatch. Add durable jobs and observability when asynchronous provider work is introduced.
+
+
 ## Phase 3 — persistent demonstration application
 
 Implemented on 27 November 2026. Phase 3 converts the Phase 2 interface into a PostgreSQL-backed demonstration application without changing the visual direction, adding production authentication, or enabling any real call.

@@ -1,8 +1,8 @@
-# API contract — v0.2 / Phase 3
+# API contract — v0.3 / Phase 4
 
 The FastAPI service is available at `http://backend:8000` inside the Compose application network. No backend host port is published. Next.js reaches it server-side through `BACKEND_URL`; browsers use the same-origin proxy at `/api/backend/*`. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) remain available inside that network.
 
-Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. There is no production authentication, AI extraction, translation, audio generation, dispatch worker or telephony endpoint. All demonstration contacts are fictional and have no dialable phone number.
+Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. Phase 4 adds optional Gemini and keyless deterministic extraction. There is no production authentication, translation, audio generation, dispatch worker or telephony endpoint. All demonstration contacts are fictional and have no dialable phone number.
 
 ## Demonstration session
 
@@ -179,7 +179,7 @@ draft → processing → review_required → approved → dispatching → comple
 | `POST /api/v1/announcements` | Create a draft; 201 |
 | `GET /api/v1/announcements/{id}` | Read one announcement |
 | `PATCH /api/v1/announcements/{id}` | Update draft/review_required/approved/failed content using `{...draft, revision}` |
-| `POST /api/v1/announcements/{id}/process` | `{revision}`; requires an eligible recipient; moves to `review_required` with blank manual fields |
+| `POST /api/v1/announcements/{id}/process` | `{revision}`; requires an eligible recipient; moves to `review_required` with extracted suggestions and processing evidence |
 | `PUT /api/v1/announcements/{id}/review` | `{revision, review}`; saves partial manual verification while `review_required` |
 | `POST /api/v1/announcements/{id}/approve` | `{revision, review}`; validates and stores approval, moves to `approved` |
 | `POST /api/v1/announcements/{id}/duplicate` | Creates a fresh draft copy; 201 |
@@ -190,7 +190,7 @@ Only active drafts, `review_required`, `approved` and `failed` records are edita
 
 ### Manual review and approval
 
-`review` is the temporary teacher-verification record used before AI extraction exists:
+`review` stores teacher-corrected values alongside persisted extraction evidence:
 
 ```json
 {
@@ -348,4 +348,39 @@ Validation `details` is an array of `{ "location": [...], "message": "...", "typ
 
 ## Reserved for later phases
 
-Production identity and authorization, AI extraction, translation/back-translation, speech generation, dispatch queues and workers, telephony, provider callbacks, retries, parent-response ingestion and production operations have no routes in Phase 3. No endpoint schedules or places a call.
+Production identity and authorization, translation/back-translation, speech generation, dispatch queues and workers, telephony, provider callbacks, retries, parent-response ingestion and production operations have no routes in Phase 3. No endpoint schedules or places a call.
+
+
+## Phase 4 extraction and verification additions
+
+Existing process/review/approval paths and same-origin proxying remain unchanged. `POST /api/v1/announcements/{id}/process` accepts `{revision}` and returns `AnnouncementOutput` synchronously. Provider mode is reported from the actual attempt, never inferred by the client. No credentials are required.
+
+`processingData` is nullable for unprocessed or legacy manual records. Processed records contain:
+
+```json
+{
+  "revision": 1,
+  "provider": "local",
+  "fallbackReason": null,
+  "reference": "2026-11-27T06:00:00+00:00",
+  "timezone": "Asia/Kolkata",
+  "extracted": {
+    "title": "Meeting", "eventType": "meeting", "targetClassroom": null,
+    "eventDate": "2026-11-28", "eventTime": "10:00", "venue": "Room 101",
+    "deadline": null, "numbers": ["10", "101"], "amounts": [],
+    "parentAction": null, "priority": null,
+    "missing": ["targetClassroom", "deadline", "parentAction", "priority"],
+    "ambiguous": []
+  },
+  "checks": [{"name": "time", "status": "passed", "message": "Matches source.", "source": "deterministic"}],
+  "aiAssessments": []
+}
+```
+
+Extraction schema forbids extra keys and coercion, requires every listed key, permits explicit null unknowns, validates actual ISO calendar dates and 24-hour times, and limits editable string lengths. `provider` is `local` or `gemini`; fallback reason is sanitized. `missing` describes the original extraction rather than the corrected review. `checks` statuses are `passed`, `warning`, `failed` or `not_applicable`. `aiAssessments` is deliberately empty; deterministic findings are never labelled AI assessments.
+
+Review adds optional `extractedTitle`, `eventType`, `targetClassroom`, `deadline` (ISO date or empty), `amounts`, `parentAction` and nullable extracted `priority`. These are editable suggestions; operational title/priority/recipient selection remain the draft's fields, editable in the studio with normal revision invalidation. Existing `event`, `date`, `time`, `location`, `numbers`, `checks`, `revision` and `mode: "manual"` retain their contract. Numbers and amounts permit up to 10,000 characters to preserve all numerical tokens from a 5,000-character source.
+
+Saving review recalculates deterministic checks and persists partial corrections. Approval recalculates again; any failed check returns HTTP 422 `critical_verification_failed` in the standard error envelope, without approving. Correcting supported source conflicts requires matching the original, or editing the original and reprocessing. Date/time ambiguity cannot be overridden by ticking a checkbox. Unknown supported values warn and rely on the existing explicit teacher checks. All prior revision/consent/required-field safeguards still apply. Edits to approved content clear approval and processing evidence for the new revision while preserving the previous snapshot.
+
+The local parser covers limited English templates, ISO dates, day/full-month/year dates, unambiguous day/month/year numeric dates, today/tomorrow/day-after-tomorrow, 12/24-hour times and digit-based INR amounts. Month-first dates, spelled-out numbers, unrestricted Hindi/Kannada and contextual multi-event prose require manual correction; absence of a deterministic failure does not certify those expressions. Explicit invalid/ambiguous supported expressions fail closed. Processing never creates calls, translations or audio.

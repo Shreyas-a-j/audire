@@ -1,4 +1,4 @@
-# AUDIRE interface system — Phase 3
+# AUDIRE interface system — Phase 4
 
 ## Direction
 
@@ -46,7 +46,7 @@ The desktop sidebar becomes a modal navigation menu on smaller screens. Tables b
 - `lib/demo-data.ts` now supplies language labels, the judge’s sample text, authored translation previews and retired Phase 2 fixture exports used by the legacy unit tests. Live roster, draft, history and delivery data come from the API; preview banners identify anything that is not a database record.
 - `lib/workflow.ts` contains persistent draft validation, server-backed eligibility and IST date/time helpers. `workspace-provider.tsx` owns API-loaded classrooms/parents/announcements, the active announcement, tab state, notifications and display preferences. Local storage stores only display preferences and an optional active-announcement identifier; it is never approval authority.
 - Save/Process/Review/Approve persist through the API. Editing is held in the tab until one of those actions; leaving with unsaved changes has a warning. Every draft/audience/priority/language edit requires the current revision and clears review. Editing event details clears review checks. A stale revision surfaces a conflict instead of overwriting a newer record.
-- “Process” stores blank manual detail fields for every announcement. Teachers enter event/date/time/location/numbers themselves; no extraction, translation, back-translation or audio is fabricated.
+- “Process” saves the draft and invokes structured extraction. Review displays actual provider mode, creation-time IST reference, initially missing facts and deterministic checks. Teachers can edit all suggested fields and save to recalculate checks. Unresolved failed checks block approval. Local parsing supports limited English formats. Translation, back-translation and audio remain pending.
 - Dates and times are confirmed as absolute school-local values and displayed in Asia/Kolkata. Inputs reject invalid calendar dates and time values before approval, and the server validates them again.
 - Answered is a call state. Acknowledged and callback requested are response states. The UI displays both independently; no answer event implies acknowledgement.
 - Classroom/parent create-edit, enrollment, consent and draft/approval persistence are enabled. Audio preview, translation, real retry/callback, dispatch and external-provider actions remain disabled with visible pending labels. No client credentials or unsupported Wispr Flow API are introduced.

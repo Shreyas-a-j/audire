@@ -1,6 +1,13 @@
 "use client";
 import { Headphones, Languages } from "lucide-react";
-import { Button, EmptyState, Field, Input, Panel } from "./ui/primitives";
+import {
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Panel,
+  Select,
+} from "./ui/primitives";
 import { absoluteEventTime } from "../lib/workflow";
 import type { Language, Review } from "../lib/types";
 
@@ -18,10 +25,44 @@ export function EventInformation({
       description={
         review.mode === "sample"
           ? "Authored sample details. Check them against the original."
-          : "Extraction is pending. Enter these details manually for this preview."
+          : "Extracted suggestions require teacher confirmation. Blank fields are unknown; correct them manually."
       }
     >
       <div className="field-grid">
+        {(
+          [
+            ["extractedTitle", "Extracted title"],
+            ["eventType", "Event type"],
+            ["targetClassroom", "Target classroom identifier"],
+            ["deadline", "Deadline · ISO date or blank"],
+            ["amounts", "Amounts and currencies"],
+            ["parentAction", "Required parent action"],
+          ] as const
+        ).map(([key, label]) => (
+          <Field key={key} label={label} htmlFor={`extracted-${key}`}>
+            <Input
+              id={`extracted-${key}`}
+              value={review[key] ?? ""}
+              onChange={(e) => onChange({ [key]: e.target.value })}
+            />
+          </Field>
+        ))}
+        <Field label="Extracted priority" htmlFor="extracted-priority">
+          <Select
+            id="extracted-priority"
+            value={review.priority ?? ""}
+            onChange={(e) =>
+              onChange({
+                priority: (e.target.value || null) as Review["priority"],
+              })
+            }
+          >
+            <option value="">Unknown · confirm manually</option>
+            <option value="standard">Standard</option>
+            <option value="important">Important</option>
+            <option value="urgent">Urgent</option>
+          </Select>
+        </Field>
         <Field label="Event or purpose" htmlFor="event-name" required>
           <Input
             id="event-name"

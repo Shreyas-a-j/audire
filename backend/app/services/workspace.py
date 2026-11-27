@@ -22,6 +22,7 @@ from app.models import (
     ParentContact,
     Teacher,
 )
+from app.processing.engine import extract_notice, verify
 from app.repositories.workspace import WorkspaceRepository
 from app.services.demo_session import utcnow
 
@@ -301,6 +302,7 @@ class WorkspaceService:
             "isArchived": row.is_archived,
             "recipientCount": len(self.eligible(row)),
             "review": row.manual_review,
+            "processingData": row.processing_data,
         }
 
     def announcements(self, search: str = "", archived: bool | None = None) -> list[dict]:
@@ -404,6 +406,7 @@ class WorkspaceService:
             body.priority,
             body.language,
         )
+        row.processing_data = None
         row.status, row.manual_review, row.approved_at, row.verified_text = (
             "draft",
             None,
@@ -434,7 +437,33 @@ class WorkspaceService:
             )
         transition(row, "processing")
         self.audit("announcement.processing", row, revision=row.revision)
-        row.manual_review = Review(revision=row.revision).model_dump(by_alias=True)
+        extracted, provider, fallback = extract_notice(row.original_text, row.created_at)
+        review = Review(
+            revision=row.revision,
+            event=extracted.eventType or "",
+            date=extracted.eventDate or "",
+            time=extracted.eventTime or "",
+            location=extracted.venue or "",
+            numbers=" · ".join(extracted.numbers),
+            extracted_title=extracted.title or "",
+            event_type=extracted.eventType or "",
+            target_classroom=extracted.targetClassroom or "",
+            deadline=extracted.deadline or "",
+            amounts=" · ".join(extracted.amounts),
+            parent_action=extracted.parentAction or "",
+            priority=extracted.priority,
+        )
+        row.manual_review = review.model_dump(by_alias=True)
+        row.processing_data = {
+            "revision": row.revision,
+            "provider": provider,
+            "fallbackReason": fallback,
+            "reference": row.created_at.isoformat(),
+            "timezone": "Asia/Kolkata",
+            "extracted": extracted.model_dump(),
+            "checks": verify(row.original_text, row.created_at, row.manual_review),
+            "aiAssessments": [],
+        }
         transition(row, "review_required")
         self.audit("announcement.review_required", row, revision=row.revision, mode="manual")
         self.commit()
@@ -457,6 +486,15 @@ class WorkspaceService:
             )
         data = review.model_dump(by_alias=True)
         data["approvedAt"] = None
+        if row.processing_data:
+            results = verify(row.original_text, row.created_at, data)
+            row.processing_data = {**row.processing_data, "checks": results}
+            if approve and any(check["status"] == "failed" for check in results):
+                raise ServiceError(
+                    "critical_verification_failed",
+                    "Unresolved critical source conflicts block approval. Save corrections or edit the original announcement and process again.",
+                    422,
+                )
         if approve:
             try:
                 if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", review.date):
