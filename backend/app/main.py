@@ -1,0 +1,31 @@
+import logging
+import uuid
+
+from fastapi import FastAPI, Request
+
+from app.api.routes import router
+from app.core.errors import register_error_handlers
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title="AUDIRE",
+        version="0.1.0",
+        description="Phase 1: local demo foundation. No live calls or AI integrations.",
+    )
+    register_error_handlers(app)
+
+    @app.middleware("http")
+    async def request_id(request: Request, call_next):
+        request.state.request_id = str(uuid.uuid4())
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        return response
+
+    app.include_router(router)
+    return app
+
+
+app = create_app()

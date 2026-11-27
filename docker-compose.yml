@@ -1,0 +1,109 @@
+name: audire
+
+x-backend: &backend
+  image: audire-backend:local
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: runtime
+  networks: [app, data]
+
+services:
+  db:
+    image: postgres:17.9-alpine
+    environment:
+      POSTGRES_USER: audire
+      POSTGRES_PASSWORD: audire_local
+      POSTGRES_DB: audire
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U audire -d audire']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    <<: *backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://audire:audire_local@db:5432/audire
+      DEMO_MODE: ${DEMO_MODE:-true}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      AI_API_KEY: ${AI_API_KEY:-}
+      TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
+      SPEECH_API_KEY: ${SPEECH_API_KEY:-}
+      TELEPHONY_ACCOUNT_ID: ${TELEPHONY_ACCOUNT_ID:-}
+      TELEPHONY_AUTH_TOKEN: ${TELEPHONY_AUTH_TOKEN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ['8000']
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    image: audire-frontend:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      BACKEND_URL: http://backend:8000
+      NEXT_TELEMETRY_DISABLED: '1'
+    ports:
+      - '3000:3000'
+    networks: [app]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  test-db:
+    image: postgres:17.9-alpine
+    profiles: [test]
+    environment:
+      POSTGRES_USER: audire_test
+      POSTGRES_PASSWORD: audire_test
+      POSTGRES_DB: audire_test
+    tmpfs: ['/var/lib/postgresql/data']
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U audire_test -d audire_test']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  tests:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    environment:
+      DATABASE_URL: postgresql+psycopg://audire_test:audire_test@test-db:5432/audire_test
+      RUFF_CACHE_DIR: /tmp/ruff-cache
+    depends_on:
+      test-db:
+        condition: service_healthy
+    networks: [data]
+    command: [sh, -c, 'alembic upgrade head && alembic check && python -m pytest -c pyproject.toml /workspace/tests/backend && alembic downgrade base && alembic upgrade head && alembic check && ruff check --config pyproject.toml app /workspace/tests/backend && ruff format --config pyproject.toml --check app /workspace/tests/backend']
+
+networks:
+  app:
+  data:
+    internal: true
+
+volumes:
+  postgres_data:

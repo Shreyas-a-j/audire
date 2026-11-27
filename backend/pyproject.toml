@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+testpaths = ["../tests/backend"]
+filterwarnings = ["error::sqlalchemy.exc.SAWarning"]
+addopts = "-ra -p no:cacheprovider"
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+known-third-party = ["alembic"]

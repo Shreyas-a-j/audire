@@ -1,0 +1,35 @@
+# Working on AUDIRE
+
+## Scope and architecture
+
+This repository implements Phase 1 of a nine-phase plan. Implement only the phase requested in the current task. Read `docs/PROGRESS.md` before changes to determine completed scope and open work. Read `docs/ARCHITECTURE.md` before changing persistence, state transitions, service boundaries, or provider contracts; read `docs/API_CONTRACT.md` before API changes.
+
+The frontend is a Next.js App Router application with strict TypeScript. Fetch backend data from server components via `BACKEND_URL`. FastAPI routes delegate behavior to services; repositories encapsulate database queries. SQLAlchemy models define the domain, Alembic owns schema changes, and PostgreSQL is the integration-test authority. Services own write transactions; dependency-provided sessions close after each request.
+
+## Conventions
+
+- Use typed Python functions, SQLAlchemy 2 typed mappings, Pydantic request/response schemas, and explicit TypeScript types. Keep modules focused by domain boundary.
+- Use UUID identifiers, timezone-aware UTC timestamps, and `en`, `hi`, `kn` language codes. Convert time for display using the school's timezone.
+- Assign foreign-key IDs explicitly when creating school-scoped records. Composite foreign keys enforce tenant consistency; services must still authorize reads and writes when authentication is introduced.
+- Add a new explicit, reversible Alembic revision for schema changes. Treat released migrations as immutable. Review generated SQL and constraint names. Application startup must apply migrations; runtime `metadata.create_all()` is not a migration strategy.
+- Separate call transport state from acknowledgement state. Only an explicit parent response may acknowledge an announcement; an answered/completed call alone leaves acknowledgement pending.
+- Verification, translation, and delivery records refer to an announcement revision. Content edits must invalidate verification and derived content for the new revision while preserving history.
+- Preserve consent source, timestamp and revocation evidence. Future dispatch must enforce current consent and verification before using a provider.
+- Keep audit payloads minimal and free of credentials, raw audio, and unnecessary parent details. Preserve historical records; audit events should be appended through services.
+- Return the documented error envelope with a request ID; sanitize validation and database errors. Keep provider credentials server-side.
+
+## Safety boundaries
+
+Demo mode is the startup default. Keep optional provider variables optional. Preserve `docker compose up --build` without `.env` or external services. Demo profiles must have NULL phone numbers and non-dialable `demo:` references. Demo fixtures and placeholders must never contact a live provider. A credential alone must never enable live calls. Live adapters require an explicit later-phase request and safety gates.
+
+Keep this phase's public UI read-only. Authentication, authorization, dispatch, callback handling, and production deployment are unfinished; do not imply they exist. Never commit `.env`, credentials, database files, generated build trees, or virtual environments.
+
+## Verification and completion
+
+Run `./scripts/test.sh` for backend, model, migration, or infrastructure changes. It uses a dedicated tmpfs test database and rollback-scoped fixtures. Test seed idempotency, tenant/relationship constraints, response-state separation, and provider isolation when changing these behaviors. Add tests for observable behavior and failure paths.
+
+For frontend changes, run `npm ci --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend`. Check semantic headings, keyboard focus, responsive layout, and readable status text.
+
+For startup or Compose changes, run `docker compose config --quiet`, `docker compose up --build -d --wait`, and `./scripts/smoke.sh`. Run `./scripts/check_persistence.sh` when volume, initialization, or seed behavior changes; it briefly recreates the local stack without removing volumes. Never run tests against the persistent demonstration database. Preserve user data and never use `down -v` as routine cleanup.
+
+Update `docs/PROGRESS.md` with actual commands/results, remaining limitations and architectural decisions before finishing. Report failed or unavailable verification explicitly, with the cause. Make a focused Git commit when the user's task permits it; leave unrelated work intact.
