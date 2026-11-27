@@ -1,5 +1,76 @@
 # AUDIRE implementation progress
 
+## Phase 2 — frontend design system and application interface
+
+Implemented on 27 November 2026. Phase 2 is an interface implementation; the Phase 1 backend, database models/migrations, Dockerfiles and Compose configuration remain unchanged.
+
+### Completed screens
+
+| Route | Implemented interface and working actions |
+| --- | --- |
+| `/` | Paper-like welcome, demonstration teacher entry, communication journey and real backend fixture counts |
+| `/dashboard` | Backend statistics, answered/acknowledged distinction, recent announcements and language preferences |
+| `/studio` | Native dictation-compatible editor, title/language/priority, classroom and individual recipient selection, counts, explicit browser save, new draft, judge’s sample, validation and process-to-review navigation |
+| `/verification` | Reusable event/absolute date/time fields, original text, critical checks, authored sample translations and back-translations, pending audio component, warnings, confirmation dialog and local approval copy |
+| `/classrooms` | Search, classroom cards, fictional roster dialogs and compose-for-class navigation |
+| `/parents` | Search/filter by classroom/language/consent, responsive directory, fictional profile dialogs, non-dialable contact references |
+| `/history` | Search/filter, backend records and separately labelled local draft/approval copies, detail dialogs |
+| `/deliveries` | All seven requested display statuses, independent call/response columns, search/filter, example detail dialogs and status legend |
+| `/settings` | Read-only teacher/school, saved browser preferences, new-draft language, table density, reduced motion, real backend/readiness status refresh, pending provider statuses and local reset confirmation |
+
+All workspace routes are reachable through desktop navigation and the mobile navigation dialog. Welcome remains accessible from the workspace. Incomplete backend operations have visible pending labels and disabled controls.
+
+### Design system and reusable behavior
+
+- Warm off-white paper, charcoal text, restrained forest/sage accents, local system fonts and an editorial serif for headings/source text. No downloaded font dependency or decorative media is required.
+- Design tokens for color/state, typography, spacing, radii, shadows and motion. Focused stylesheets own primitives, workspace shell, screen layouts, welcome composition and responsive rules. See `docs/DESIGN_SYSTEM.md`.
+- Shared buttons/links, inputs/selects/fields, dialogs, tables, notices, empty states, skeletons, navigation, notifications, source labels and distinct status indicators.
+- Route and application error boundaries, a not-found screen, server-fetch failure handling, validation feedback and explicit storage-error notifications.
+- Skip links, semantic headings/labels, focus indicators, route-heading focus, modal Tab wrapping, Escape dismissal and focus restoration. Native inputs retain normal typing, paste and composition behavior.
+- Responsive grid collapse, mobile table record layouts, modal navigation and reduced-motion rules. Notifications occupy normal flow rather than covering controls.
+
+### Integration and local-state decisions
+
+1. Available `/api/v1/demo/summary`, `/healthz` and `/readyz` are fetched server-side via `BACKEND_URL`. Returned shape is checked; failed statistics remain unavailable instead of being replaced by fixtures. Announcement statuses are displayed from the API, including unknown future states as neutral text rather than substituting “completed”.
+2. Temporary rosters, delivery examples and authored judge’s sample language content live only in `frontend/lib/demo-data.ts`. Source labels distinguish these from backend records and browser-created copies.
+3. `frontend/lib/workflow.ts` owns local draft validation, review eligibility, absolute date validation and saved-data restoration. Browser actions persist only to `audire:phase2:workspace`; no backend write endpoint was added.
+4. Every announcement/audience/priority/language edit increments revision and clears review. Event-detail edits clear teacher checks. Browser reload requires renewed checks even if a local historical approval exists. No local approval authorizes a real call.
+5. Processing the exact unchanged English judge’s sample supplies authored fixture details. Processing custom text opens manual fields and explicit unavailable translation/audio states; no extraction or translation is fabricated.
+6. Wispr Flow instructions describe an installed external tool entering text into a normal editor using the teacher’s configured shortcut. The application does not request microphone permission, record audio, or invent a Wispr API.
+7. Call answer, explicit acknowledgement and callback request remain independent. Delivery examples illustrate pending, dialling, answered, acknowledged, unanswered, failed and callback requested states without claiming live activity.
+8. The requested `frontend-design` skill was searched for and was unavailable. The installed UI/UX, micro-interaction and agent-writing guidance supported implementation.
+
+### Actual verification results
+
+| Check | Command / method | Result |
+| --- | --- | --- |
+| Dependency installation | `npm ci --prefix frontend` | Passed; lockfile installed; npm reported zero vulnerabilities |
+| Frontend behavior and contrast | `npm run test --prefix frontend` | Passed: **18 tests**, no failures/warnings; covers draft/audience validation, invalidation, sample isolation, absolute dates, approval gating, saved-data recovery, status separation and token contrast |
+| Frontend type check | `npm run typecheck --prefix frontend` | Passed; generated route types and strict TypeScript checks |
+| Production build | `npm run build --prefix frontend` | Passed; welcome plus all eight workspace routes built |
+| Backend regression suite | `./scripts/test.sh` | Passed: **34 tests in 4.48s**, zero warnings; migration drift/reversal and Ruff checks passed |
+| Compose validation/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env`; PostgreSQL/backend/frontend healthy |
+| End-to-end smoke | `./scripts/smoke.sh` | Passed for welcome/all eight workspace routes, health/readiness, seed counts and NULL phone numbers |
+| Desktop browser | Welcome, dashboard, studio, approval/history, classrooms, parents, deliveries and settings | Rendered and navigable at the observed 1265px viewport; all eight workspace pages had equal client/scroll widths and no overlapping interactive-control bounds |
+| Mobile browser | Navigation dialog and all eight workspace screens at observed 360px width | Welcome and all eight workspace pages had equal client/scroll widths; no horizontal overflow. Parent search returned one matching record; responsive rows remained contained and input font size measured 16px |
+| Landscape browser | Verification and parent directory at observed 797px width | Client/scroll widths equal; table remained within viewport |
+| Keyboard and workflow browser checks | Invalid process, sample/save/process/check/approval/history, custom input/audience, preference/new-draft behavior, review invalidation, modal Tab/Escape and focus return | Passed; manual date/time inputs synchronized and displayed Wednesday, 2 December 2026 at 9:00 am IST |
+
+The first dialog keyboard check exposed focus leaving a single-control dialog. Explicit Tab wrapping was added and retested successfully, including Escape and focus restoration. Native date/time inputs gained input-event handling in addition to change handling so externally filled values remain synchronized with the review state; this was verified in the rebuilt browser app. A browser tab loaded before a production rebuild required reopening to pick up the new build; final checks used the rebuilt app and reported no console errors/warnings. Stylesheets were split by responsibility after the initial visual pass.
+
+### Remaining integration work and limitations
+
+- Authentication, school-scoped authorization, roster read/write APIs, persistent draft and verification APIs, translation/back-translation, speech generation, dispatch, retries/callbacks and live notifications remain future work.
+- Classroom/parent add/edit, audio playback and real telephony controls explicitly show pending integration. There is no real call or recording capability.
+- Local storage is unauthenticated demonstration storage; it is not a production data store or cross-device sync. Corrupt/unsupported saved data opens a clean in-memory workspace with a warning; it is not silently overwritten.
+- Actual Wispr Flow device dictation was not exercised. Browser checks covered the standard text input path and preservation of normal editor events.
+- Browser results are functional/visual checks in the available Chromium surface, not a complete assistive-technology or cross-browser certification.
+- No database migration or persistence behavior changed, so the Phase 1 volume-recreation test was not repeated; the existing backend tests and actual seeded read checks passed.
+
+### Recommended next phase
+
+Implement the authenticated, school-scoped APIs that these interfaces need, starting with roster reading and persistent drafts/revision-aware teacher verification. Replace the isolated UI fixtures through a typed adapter rather than spreading API calls across screens. Keep provider activation and dispatch behind the later explicit verification, consent and idempotency controls.
+
 ## Phase 1 — foundation, infrastructure and database
 
 Implemented on 27 November 2026. Later-phase application workflows are intentionally outside this delivery.

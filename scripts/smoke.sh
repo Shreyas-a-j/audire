@@ -10,6 +10,11 @@ with urlopen('http://localhost:3000/', timeout=15) as response:
         # The notice uses a lowercase adjective; school/summary checks prove SSR reached the API.
         assert expected.lower() in body.lower(), expected
 print('PASS frontend HTTP 200 and server-rendered demonstration summary')
+for route in ('dashboard', 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings'):
+    with urlopen('http://localhost:3000/' + route, timeout=15) as response:
+        assert response.status == 200, route
+        assert 'AUDIRE' in response.read().decode(), route
+    print('PASS application route /' + route)
 PY
 docker compose exec -T backend python - <<'PY'
 import json

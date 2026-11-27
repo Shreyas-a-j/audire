@@ -1,0 +1,43 @@
+/* AUDIRE tokens: warm paper, quiet ink, restrained forest. No remote font dependency. */
+:root {
+  color-scheme: light;
+  --paper: #f9f8f4;
+  --paper-side: #f1f1e9;
+  --paper-deep: #eeeee5;
+  --surface: #fffefa;
+  --ink: #2b3029;
+  --ink-muted: #666d61;
+  --forest: #365d48;
+  --forest-dark: #274635;
+  --on-forest: #fffefa;
+  --sage: #eaf0e4;
+  --border: #e0e2d7;
+  --border-strong: #b6bdaf;
+  --input-border: #889281;
+  --focus: #52775b;
+  --warning: #77541f;
+  --warning-soft: #faf2e0;
+  --danger: #924337;
+  --danger-soft: #faede8;
+  --font-body: Arial, Helvetica, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --text-base: 14px;
+  --text-sm: 13px;
+  --text-xs: 12px;
+  --text-meta: 11px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --shadow-sm: 0 1px 3px rgb(35 48 33 / 8%);
+  --shadow-dialog: 0 18px 60px rgb(30 42 29 / 15%);
+  --duration-fast: 140ms;
+  --duration-normal: 200ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}

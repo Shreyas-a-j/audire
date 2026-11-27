@@ -1,4 +1,4 @@
-# AUDIRE architecture — Phase 1
+# AUDIRE architecture — Phases 1–2
 
 ## Runtime and boundaries
 
@@ -79,3 +79,11 @@ Before real data or public deployment, add authenticated school-scoped access, r
 ## Deployment references
 
 The container structure follows [Next.js deployment guidance](https://nextjs.org/docs/app/getting-started/deploying), [FastAPI container guidance](https://fastapi.tiangolo.com/deployment/docker/), and [Compose startup order and health dependencies](https://docs.docker.com/compose/how-tos/startup-order/).
+
+## Phase 2 frontend boundary
+
+The complete application interface now lives in Next.js App Router routes under `frontend/app`. A shared server layout retrieves the existing demo summary and operational endpoints; `WorkspaceProvider` and `AppShell` supply navigation, local state and action feedback. No backend endpoint, database model, migration, Dockerfile or Compose configuration was changed for Phase 2.
+
+Draft writing, manual review and demo approval are client-only interactions. Explicit actions persist to a versioned browser-storage key; no write request reaches FastAPI. All preview rosters, delivery examples and authored language examples are isolated from API data. Actual aggregate statistics continue to come from PostgreSQL through the existing API; unavailable values remain unavailable. Existing seeded database data is preserved.
+
+Read `DESIGN_SYSTEM.md` before changing interface structure, components, preview data, local persistence, or interaction conventions. It documents routes, token/component ownership, source labels, revision invalidation, keyboard patterns and remaining integration boundaries. The Phase 1 description above records the backend's implemented scope; Phase 2 adds the interface without implementing authentication, AI, dispatch, or roster write services.

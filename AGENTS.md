@@ -2,7 +2,7 @@
 
 ## Scope and architecture
 
-This repository implements Phase 1 of a nine-phase plan. Implement only the phase requested in the current task. Read `docs/PROGRESS.md` before changes to determine completed scope and open work. Read `docs/ARCHITECTURE.md` before changing persistence, state transitions, service boundaries, or provider contracts; read `docs/API_CONTRACT.md` before API changes.
+This repository contains the Phase 1 backend foundation and the Phase 2 frontend of a nine-phase plan. Implement only the phase requested in the current task. Read `docs/PROGRESS.md` before changes to determine completed scope and open work. Read `docs/ARCHITECTURE.md` before changing persistence, state transitions, service boundaries, or provider contracts; read `docs/API_CONTRACT.md` before API changes.
 
 The frontend is a Next.js App Router application with strict TypeScript. Fetch backend data from server components via `BACKEND_URL`. FastAPI routes delegate behavior to services; repositories encapsulate database queries. SQLAlchemy models define the domain, Alembic owns schema changes, and PostgreSQL is the integration-test authority. Services own write transactions; dependency-provided sessions close after each request.
 
@@ -22,13 +22,13 @@ The frontend is a Next.js App Router application with strict TypeScript. Fetch b
 
 Demo mode is the startup default. Keep optional provider variables optional. Preserve `docker compose up --build` without `.env` or external services. Demo profiles must have NULL phone numbers and non-dialable `demo:` references. Demo fixtures and placeholders must never contact a live provider. A credential alone must never enable live calls. Live adapters require an explicit later-phase request and safety gates.
 
-Keep this phase's public UI read-only. Authentication, authorization, dispatch, callback handling, and production deployment are unfinished; do not imply they exist. Never commit `.env`, credentials, database files, generated build trees, or virtual environments.
+Keep backend-backed operations read-only until write APIs are implemented. Phase 2 allows clearly labelled, browser-only drafts, review approvals and preferences; those actions must never imply database writes or real delivery. Keep temporary UI fixtures isolated in `frontend/lib/demo-data.ts`. Authentication, authorization, dispatch, callback handling, and production deployment are unfinished; do not imply they exist. Never commit `.env`, credentials, database files, generated build trees, or virtual environments.
 
 ## Verification and completion
 
 Run `./scripts/test.sh` for backend, model, migration, or infrastructure changes. It uses a dedicated tmpfs test database and rollback-scoped fixtures. Test seed idempotency, tenant/relationship constraints, response-state separation, and provider isolation when changing these behaviors. Add tests for observable behavior and failure paths.
 
-For frontend changes, run `npm ci --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend`. Check semantic headings, keyboard focus, responsive layout, and readable status text.
+Before changing frontend components, tokens, navigation, preview data or local workflows, read `docs/DESIGN_SYSTEM.md`. For frontend changes, run `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend`. Check semantic headings, keyboard focus, responsive layout, and readable status text.
 
 For startup or Compose changes, run `docker compose config --quiet`, `docker compose up --build -d --wait`, and `./scripts/smoke.sh`. Run `./scripts/check_persistence.sh` when volume, initialization, or seed behavior changes; it briefly recreates the local stack without removing volumes. Never run tests against the persistent demonstration database. Preserve user data and never use `down -v` as routine cleanup.
 

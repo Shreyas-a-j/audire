@@ -1,6 +1,6 @@
 # AUDIRE
 
-Voice-first school-to-parent communication for Indian schools. **Phase 1 of 9:** a runnable local foundation, PostgreSQL schema, safe fictional fixtures, and provider interfaces.
+Voice-first school-to-parent communication for Indian schools. **Phases 1–2 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
 
 ## Start
 
@@ -29,9 +29,17 @@ docker compose logs backend
 
 The backend waits for PostgreSQL, takes a startup advisory lock, applies Alembic migrations, and transactionally seeds demonstration data before serving. Startup errors stop the process; readiness checks the database and schema revision.
 
+## Phase 2 interface
+
+Enter the teacher demo from the welcome page. All main screens are available through desktop or mobile navigation: Overview, Announcement studio, Verification, Classrooms, Parents, History, Delivery tracker, and Settings.
+
+Try the judge’s sample in the studio, process it, confirm the review checks, and save a demo approval. A custom announcement opens manual review fields: AI extraction and translation are pending. Use the installed Wispr Flow app to dictate into the normal text field; AUDIRE does not record audio or use a Wispr API.
+
+Drafts, review copies and preferences can be saved **only on this browser**. They are not written to PostgreSQL or delivered to parents. Local roster/delivery examples are labelled and isolated; dashboard statistics and service status use the existing backend. Pending integrations have explicit disabled controls. See [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) for routes, components and interaction boundaries.
+
 ## What is included
 
-- Next.js App Router with strict TypeScript and a responsive, server-rendered demo page.
+- Next.js App Router with strict TypeScript, a complete responsive teacher interface, design tokens, reusable components and server-rendered backend statistics.
 - FastAPI routes, configuration, database sessions, service/repository boundaries, consistent errors and request IDs.
 - SQLAlchemy models and a reversible, explicit initial Alembic migration for School and all eleven requested communication entities.
 - One fictional school, one teacher, three classrooms, thirty parents and enrollments, three announcements, nine translations, thirty deliveries/call attempts, ten responses, and one initialization audit event.
@@ -56,6 +64,7 @@ Frontend checks (Node 24 is used in Docker):
 
 ```sh
 npm ci --prefix frontend
+npm run test --prefix frontend
 npm run typecheck --prefix frontend
 npm run build --prefix frontend
 ```
@@ -97,4 +106,4 @@ scripts/           Test, smoke and persistence utilities
 
 Read [ARCHITECTURE](docs/ARCHITECTURE.md), [API_CONTRACT](docs/API_CONTRACT.md), [PROGRESS](docs/PROGRESS.md), and [AGENTS](AGENTS.md) before extending the foundation.
 
-Dictation/Wispr Flow integration, announcement editing and verification workflows, authentication, real translation/audio generation, telephony, queues, webhooks, and a full teacher UI belong to later phases. This stack uses local development credentials and serves a fictional read-only demo; production deployment and real parent data require those later controls.
+Persistent announcement editing/verification services, authentication, real translation/audio generation, telephony, queues and webhooks belong to later phases. The Phase 2 frontend provides local demonstrations of those workflows; all server-side writes and live integrations remain pending. This stack uses local development credentials and serves a fictional read-only demo; production deployment and real parent data require those later controls.
