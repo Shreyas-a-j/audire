@@ -11,10 +11,12 @@ export function sameOriginMutation(
   method: string,
   origin: string | null,
   host: string | null,
+  protocol = "http:",
 ): boolean {
   if (["GET", "HEAD"].includes(method) || !origin) return true;
   try {
-    return new URL(origin).host === host;
+    const parsed = new URL(origin);
+    return parsed.host === host && parsed.protocol === protocol;
   } catch {
     return false;
   }

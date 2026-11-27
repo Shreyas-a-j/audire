@@ -225,6 +225,19 @@ class WorkspaceService:
                     )
                 )
         if body.consent != "granted":
+            queued_deliveries = select(Delivery.id).where(
+                Delivery.parent_contact_id == row.id,
+                Delivery.school_id == self.teacher.school_id,
+                Delivery.status.in_(["pending", "queued"]),
+            )
+            self.session.execute(
+                update(CallAttempt)
+                .where(
+                    CallAttempt.delivery_id.in_(queued_deliveries),
+                    CallAttempt.status == "queued",
+                )
+                .values(status="cancelled")
+            )
             self.session.execute(
                 update(Delivery)
                 .where(

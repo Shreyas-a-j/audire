@@ -27,6 +27,7 @@ async function proxy(
       request.method,
       request.headers.get("origin"),
       request.headers.get("host"),
+      request.nextUrl.protocol,
     )
   ) {
     return failure(

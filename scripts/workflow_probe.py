@@ -1,11 +1,14 @@
 """Verify persistent demonstration workflows through the same-origin Docker API proxy."""
 import http.cookiejar
 import json
+import os
 import sys
 import uuid
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+BASE_URL = os.environ.get("AUDIRE_BASE_URL", "http://localhost:3000").rstrip("/")
 
 mode, folder = sys.argv[1], Path(sys.argv[2])
 jar = http.cookiejar.MozillaCookieJar(str(folder / "cookies"))
@@ -15,7 +18,7 @@ client = build_opener(HTTPCookieProcessor(jar))
 
 
 def api(path, method="GET", data=None, expected=200):
-    request = Request("http://localhost:3000/api/backend" + path, method=method)
+    request = Request(BASE_URL + "/api/backend" + path, method=method)
     if data is not None:
         request.data = json.dumps(data).encode()
         request.add_header("Content-Type", "application/json")

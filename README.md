@@ -107,3 +107,5 @@ scripts/           Test, smoke and persistence utilities
 Read [ARCHITECTURE](docs/ARCHITECTURE.md), [API_CONTRACT](docs/API_CONTRACT.md), [PROGRESS](docs/PROGRESS.md), and [AGENTS](AGENTS.md) before extending the foundation.
 
 Production authentication, AI extraction, real translation/audio generation, telephony, queues and webhooks belong to later phases. Phase 3 supports persistent demonstration-school management and manual approval, while all real dispatch remains disabled. This stack uses local development credentials and serves a fictional demonstration application with scoped writes; production deployment and real parent data require those later controls.
+
+For isolated smoke verification against a temporary Compose port override, set `AUDIRE_BASE_URL` when running smoke/persistence probes. This option changes the test target only; the application’s default Compose port remains 3000.

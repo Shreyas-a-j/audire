@@ -7,6 +7,8 @@ import {
   canApprove,
   createReview,
   editDraft,
+  eligibleRecipients,
+  validatePersistentDraft,
   emptyDraft,
   emptyWorkspace,
   loadSample,
@@ -162,4 +164,83 @@ test("delivery previews preserve answered without acknowledgement and all seven 
     row.response === "awaiting" ? row.call : row.response,
   );
   assert.equal(new Set(statuses).size, 7);
+});
+
+const currentRooms = [
+  {
+    id: "active-class",
+    name: "Active",
+    room: "",
+    academicYear: "2026-27",
+    isArchived: false,
+  },
+  {
+    id: "archived-class",
+    name: "Archived",
+    room: "",
+    academicYear: "2026-27",
+    isArchived: true,
+  },
+];
+const currentContacts = [
+  {
+    id: "allowed",
+    consent: "granted",
+    classroomIds: ["active-class", "archived-class"],
+  },
+  { id: "revoked", consent: "revoked", classroomIds: ["active-class"] },
+  { id: "unknown", consent: "unknown", classroomIds: ["active-class"] },
+  { id: "archived-only", consent: "granted", classroomIds: ["archived-class"] },
+  { id: "unassigned", consent: "granted", classroomIds: [] },
+];
+test("current API rosters exclude opted-out, unknown, unassigned and archived-only contacts", () => {
+  const draft = {
+    ...emptyDraft(),
+    classroomIds: ["active-class", "archived-class"],
+  };
+  assert.deepEqual(
+    eligibleRecipients(draft, currentContacts, currentRooms).map((p) => p.id),
+    ["allowed"],
+  );
+  assert.deepEqual(
+    eligibleRecipients(
+      { ...draft, audience: "selected", recipientIds: ["revoked", "unknown"] },
+      currentContacts,
+      currentRooms,
+    ),
+    [],
+  );
+});
+test("persistent draft validation uses active API identifiers, not retired demo fixtures", () => {
+  const draft = {
+    ...emptyDraft(),
+    title: "School meeting",
+    text: "Please join our meeting.",
+    classroomIds: ["active-class"],
+  };
+  assert.deepEqual(
+    validatePersistentDraft(draft, currentContacts, currentRooms),
+    [],
+  );
+  assert.ok(
+    validatePersistentDraft(
+      { ...draft, classroomIds: ["grade-1"] },
+      currentContacts,
+      currentRooms,
+    ).length,
+  );
+  assert.ok(
+    validatePersistentDraft(
+      { ...draft, classroomIds: ["archived-class"] },
+      currentContacts,
+      currentRooms,
+    ).length,
+  );
+  assert.ok(
+    validatePersistentDraft(
+      draft,
+      currentContacts.map((p) => ({ ...p, consent: "revoked" })),
+      currentRooms,
+    ).length,
+  );
 });

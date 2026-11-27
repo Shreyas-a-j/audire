@@ -2,10 +2,12 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
+import os
+BASE_URL = os.environ.get("AUDIRE_BASE_URL", "http://localhost:3000").rstrip("/")
 from urllib.request import urlopen, build_opener, HTTPCookieProcessor, Request
 from urllib.error import HTTPError
 from http.cookiejar import CookieJar
-with urlopen('http://localhost:3000/', timeout=15) as response:
+with urlopen(BASE_URL + '/', timeout=15) as response:
     body = response.read().decode()
     assert response.status == 200
     for expected in ('AUDIRE', 'Audire Demonstration School', 'Fictional', 'announcements acknowledged'):
@@ -14,19 +16,19 @@ with urlopen('http://localhost:3000/', timeout=15) as response:
 print('PASS frontend HTTP 200 and server-rendered demonstration summary')
 client = build_opener(HTTPCookieProcessor(CookieJar()))
 try:
-    client.open('http://localhost:3000/api/backend/classrooms', timeout=15)
+    client.open(BASE_URL + '/api/backend/classrooms', timeout=15)
     raise AssertionError('Missing demo session should be rejected')
 except HTTPError as error:
     assert error.code == 401
-entry = Request('http://localhost:3000/api/backend/demo/session', data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
+entry = Request(BASE_URL + '/api/backend/demo/session', data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
 with client.open(entry, timeout=15) as response:
     assert response.status == 200
 for resource in ('classrooms', 'parents', 'announcements', 'deliveries'):
-    with client.open('http://localhost:3000/api/backend/' + resource, timeout=15) as response:
+    with client.open(BASE_URL + '/api/backend/' + resource, timeout=15) as response:
         assert response.status == 200
 print('PASS demonstration session cookie and all persistent API reads through server proxy')
 for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings'):
-    with client.open('http://localhost:3000/' + route, timeout=15) as response:
+    with client.open(BASE_URL + '/' + route, timeout=15) as response:
         assert response.status == 200, route
         assert 'AUDIRE' in response.read().decode(), route
     print('PASS application route /' + route)

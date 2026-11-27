@@ -10,7 +10,7 @@ Implemented on 27 November 2026. Phase 3 converts the Phase 2 interface into a P
 | --- | --- |
 | Demonstration access | Password-free teacher entry creates an opaque 8-hour session token. Only its SHA-256 hash and expiry are stored in `demo_sessions`; the token is an HttpOnly, SameSite=Lax cookie. Demo access is separate from production authentication. |
 | Classroom management | Create, edit, search, filter by active/archived status, view enrolled parents, and archive with confirmation. Archived classrooms retain enrollments and history but reject editing and new selection. |
-| Parent management | Create/edit fictional profiles, assign and remove classroom enrollments, set English/Hindi/Kannada preference, and set unknown/granted/revoked consent with evidence and revocation timestamps. Search and filter by name, classroom, language and consent. Revocation cancels pending/queued deliveries. |
+| Parent management | Create/edit fictional profiles, assign and remove classroom enrollments, set English/Hindi/Kannada preference, and set unknown/granted/revoked consent with evidence and revocation timestamps. Search and filter by name, classroom, language and consent. Revocation cancels pending/queued deliveries and their queued call attempts. |
 | Announcement management | Create, save draft, reopen, edit with revision checks, select active classrooms and eligible recipients, set priority/language, list history, duplicate, archive completed records, and validate required fields. |
 | Lifecycle | Explicit `draft → processing → review_required → approved → dispatching → completed` graph with `failed`/`cancelled` branches and invalid-transition rejection. Content/targeting edits increment the revision, snapshot the previous revision, clear approval and return to draft. |
 | Manual verification | Processing records `processing` and `review_required` synchronously with blank structured fields. Teachers enter event/date/time/location/numbers, save partial review, and approve only after server-side validation of all fields, four checks, current revision and fresh eligibility. No AI, translation, audio or dispatch is invoked. |
@@ -43,6 +43,15 @@ Implemented on 27 November 2026. Phase 3 converts the Phase 2 interface into a P
 
 One initial probe returned 404 because the running frontend container predated the new proxy route; rebuilding with `docker compose up --build` resolved it. All results above were recorded after that rebuild.
 
+### Final verification on 28 November 2026
+
+- `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend` passed. The frontend suite now has **23 passing tests**, including current API roster eligibility, archived/opted-out exclusion and origin scheme checks.
+- `./scripts/test.sh` passed **62 tests in 11.71s**, with no warnings, no migration drift, and clean Ruff checks. Consent revocation now atomically cancels queued call attempts as well as pending/queued deliveries; the regression test covers both records.
+- `docker compose config --quiet` and default `docker compose up --build -d --wait --wait-timeout 180` passed without `.env`. An older Snap Docker frontend initially occupied port 3000; the user freed it, and the current stack was restored to its unchanged default port 3000. A temporary port-3001 override was used only during diagnosis and is not repository configuration.
+- `./scripts/smoke.sh` and `./scripts/check_persistence.sh` passed on the standard stack. Smoke/probe tools now accept optional `AUDIRE_BASE_URL` for isolated verification, defaulting to `http://localhost:3000`.
+- Actual browser checks passed for demo entry, classroom creation, fictional parent/enrollment creation with Kannada and granted consent, saving/reopening a draft after refresh, entering manual details, approving, and reloading the approved record after full container recreation. Browser console errors/warnings were absent. Screenshot capture failed in the browser tool; DOM/accessibility verification of the saved approval succeeded.
+- The same-origin mutation guard now checks scheme and host. No provider, telephony dispatch or new call job was invoked by these checks.
+
 ### Remaining limitations
 
 - CSV parent import is not implemented. Parent creation is form-based only.
@@ -50,7 +59,7 @@ One initial probe returned 404 because the running frontend container predated t
 - `failed`, `dispatching` and `completed` transitions are defined but no Phase 3 endpoint drives them. Seeded historical completed records remain readable and duplicable.
 - The demonstration database now contains fictional records created by verification probes. They are clearly labelled and non-dialable; tests use the isolated tmpfs test database.
 - `frontend/lib/workflow.ts` retains retired Phase 2 local-storage helpers and fixture validation used by the Phase 2 unit tests. The live screens use `eligibleRecipients` and `validatePersistentDraft` against API records; the legacy helpers are not approval authority.
-- Browser verification was performed through the same-origin HTTP proxy and rendered-route smoke checks, not a full assistive-technology or cross-browser certification.
+- Browser verification covered real classroom/parent/draft/approval form interactions plus HTTP proxy and rendered-route checks; it is not a full assistive-technology or cross-browser certification.
 
 ### Recommended next phase
 

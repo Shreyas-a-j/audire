@@ -29,3 +29,19 @@ test("mutations require same origin while allowing command-line smoke clients", 
   assert.equal(sameOriginMutation("POST", "null", "localhost:3000"), false);
   assert.equal(sameOriginMutation("POST", null, "localhost:3000"), true);
 });
+
+test("mutation origin includes the scheme as well as the host", () => {
+  assert.equal(
+    sameOriginMutation("POST", "https://localhost:3000", "localhost:3000"),
+    false,
+  );
+  assert.equal(
+    sameOriginMutation(
+      "POST",
+      "https://localhost:3000",
+      "localhost:3000",
+      "https:",
+    ),
+    true,
+  );
+});

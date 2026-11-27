@@ -67,7 +67,7 @@ Marks the classroom archived. Idempotent. Returns the classroom.
 
 ## Parents and enrollments
 
-Parent profiles are demonstration contacts with `phone: null` and a non-dialable `demo:` contact reference. A profile can have zero or more active classroom enrollments. Consent is `unknown`, `granted` or `revoked`; `granted` requires non-empty consent source, which is stored with a timestamp. Revocation records its own timestamp and cancels any `pending`/`queued` deliveries for that contact.
+Parent profiles are demonstration contacts with `phone: null` and a non-dialable `demo:` contact reference. A profile can have zero or more active classroom enrollments. Consent is `unknown`, `granted` or `revoked`; `granted` requires non-empty consent source, which is stored with a timestamp. Revocation records its own timestamp and cancels any `pending`/`queued` deliveries and their queued call attempts for that contact.
 
 ### GET /api/v1/parents?search=&classroomId=&language=&consent=
 
@@ -302,7 +302,7 @@ Browser clients call `/api/backend/<path>` on the Next.js origin. The route hand
 
 - allows only `demo/session`, `classrooms`, `parents`, `announcements` and `deliveries` paths with safe segments;
 - forwards only the `audire_demo` cookie to `${BACKEND_URL}/api/v1/<path>`;
-- requires the request `Origin` host to match `Host` for non-GET/HEAD mutations (requests without an `Origin`, such as CLI probes, are allowed);
+- requires the request `Origin` scheme and host to match the request protocol and `Host` for non-GET/HEAD mutations (requests without an `Origin`, such as CLI probes, are allowed);
 - accepts JSON bodies up to 1 MB, rejects other content types, disables redirects and caching, and uses a 15-second timeout;
 - preserves upstream status, JSON body, `X-Request-ID` and `Set-Cookie`, and returns a sanitized 502 `backend_unavailable` on connection failure.
 

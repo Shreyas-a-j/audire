@@ -10,6 +10,7 @@ from app.models import (
     Announcement,
     AnnouncementRevision,
     AnnouncementVerification,
+    CallAttempt,
     Classroom,
     Delivery,
     DemoSession,
@@ -173,10 +174,15 @@ def test_consent_revocation_filters_and_cancels_pending_jobs(client, seeded):
     )
     seeded.add(pending)
     seeded.flush()
+    queued_attempt = CallAttempt(delivery_id=pending.id, attempt_number=1, status="queued")
+    seeded.add(queued_attempt)
+    seeded.flush()
     payload["consent"] = "revoked"
     assert client.patch(f"/api/v1/parents/{identifier}", json=payload).status_code == 200
     seeded.refresh(pending)
     assert pending.status == "cancelled"
+    seeded.refresh(queued_attempt)
+    assert queued_attempt.status == "cancelled"
     assert seeded.get(ParentContact, UUID(identifier)).consent_revoked_at is not None
     assert UUID(identifier) not in {
         p.id for p in service.eligible(seeded.get(Announcement, UUID(draft["id"])))
