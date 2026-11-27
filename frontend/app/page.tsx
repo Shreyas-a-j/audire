@@ -7,8 +7,9 @@ import {
   PenLine,
   ShieldCheck,
 } from "lucide-react";
+import { DemoEntry } from "../components/demo-entry";
 import { Brand } from "../components/app-shell";
-import { ButtonLink, Notice } from "../components/ui/primitives";
+import { Notice } from "../components/ui/primitives";
 import { getSnapshot } from "../lib/server";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +24,7 @@ export default async function Welcome() {
         <Brand />
         <nav aria-label="Welcome navigation">
           <a href="#how-it-works">How it works</a>
-          <ButtonLink href="/dashboard" variant="secondary">
-            Explore the demo <ArrowRight size={16} aria-hidden="true" />
-          </ButtonLink>
+          <DemoEntry secondary />
         </nav>
       </header>
       <main id="welcome-main" className="welcome-main">
@@ -54,13 +53,12 @@ export default async function Welcome() {
                 {summary?.school.name ?? "School summary currently unavailable"}
               </span>
             </div>
-            <ButtonLink href="/dashboard">
-              Enter teacher demo <ArrowRight size={17} aria-hidden="true" />
-            </ButtonLink>
+            <DemoEntry />
           </div>
           <p className="welcome-reassurance">
             <ShieldCheck size={16} aria-hidden="true" />
-            No sign-in needed. Fictional profiles. No real calls.
+            Password-free demonstration session. Fictional profiles. No real
+            calls.
           </p>
         </div>
         <div
@@ -173,7 +171,7 @@ export default async function Welcome() {
       </section>
       <footer className="welcome-footer">
         <span>AUDIRE · Listen. Understand. Connect.</span>
-        <span>Phase 02 / 09 · Interface demonstration</span>
+        <span>Phase 03 / 09 · Persistent demonstration</span>
         <a href="/settings">
           Integration status <ArrowRight size={14} aria-hidden="true" />
         </a>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { FileText, PenLine, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { FileText, PenLine, Search, Copy, Archive, X } from "lucide-react";
 import { useWorkspace } from "../workspace-provider";
 import {
   Button,
@@ -11,80 +12,112 @@ import {
   Input,
   Notice,
   PageHeading,
+  PageSkeleton,
   Select,
   StatusBadge,
 } from "../ui/primitives";
-import { classNames, formatTime } from "../../lib/format";
-type HistoryItem = {
-  id: string;
-  title: string;
-  classroom: string;
-  status: string;
-  source: "Backend demo" | "This browser";
-  text?: string;
-  date?: string;
-  recipients?: number;
-  editable?: boolean;
-};
+import { formatTime } from "../../lib/format";
+import type { ApiAnnouncement } from "../../lib/api-types";
 export default function History() {
-  const { snapshot, workspace } = useWorkspace();
+  const {
+    ready,
+    busy,
+    dirty,
+    loadError,
+    classrooms,
+    announcements,
+    refreshData,
+    openAnnouncement,
+    duplicateAnnouncement,
+    archiveAnnouncement,
+    cancelAnnouncement,
+    notify,
+  } = useWorkspace();
   const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
-    [selected, setSelected] = useState<HistoryItem | null>(null);
-  const items: HistoryItem[] = [
-    ...(workspace.draft.text && !workspace.review?.approvedAt
-      ? [
-          {
-            id: "current-draft",
-            title: workspace.draft.title || "Untitled draft",
-            classroom: classNames(workspace.draft.classroomIds),
-            status: "draft" as const,
-            source: "This browser" as const,
-            text: workspace.draft.text,
-            editable: true,
-          },
-        ]
-      : []),
-    ...workspace.history.map((item) => ({
-      id: item.id,
-      title: item.title,
-      classroom: classNames(item.classroomIds),
-      status: "approved_demo" as const,
-      source: "This browser" as const,
-      text: item.text,
-      date: item.approvedAt,
-      recipients: item.recipientCount,
-    })),
-    ...(snapshot.summary?.announcements.map((item, index) => ({
-      id: `backend-${index}`,
-      title: item.title,
-      classroom: item.classroom,
-      status: item.status,
-      source: "Backend demo" as const,
-    })) ?? []),
-  ];
-  const filtered = items.filter(
+    [archived, setArchived] = useState("active"),
+    [selected, setSelected] = useState<ApiAnnouncement | null>(null),
+    [confirmation, setConfirmation] = useState<{
+      kind: "archive" | "cancel" | "duplicate" | "open";
+      record: ApiAnnouncement;
+    } | null>(null);
+  const router = useRouter();
+  if (!ready) return <PageSkeleton />;
+  const classNames = (ids: string[]) =>
+    ids
+      .map(
+        (id) =>
+          classrooms.find((room) => room.id === id)?.name ??
+          "Classroom unavailable",
+      )
+      .join(", ");
+  const filtered = announcements.filter(
     (item) =>
       item.title.toLowerCase().includes(query.toLowerCase()) &&
-      (filter === "all" || item.status === filter),
+      (filter === "all" || item.status === filter) &&
+      (archived === "all" ||
+        (archived === "archived" ? item.isArchived : !item.isArchived)),
   );
+  async function open(record: ApiAnnouncement) {
+    if (await openAnnouncement(record.id)) {
+      setSelected(null);
+      router.push(
+        `${record.review ? "/verification" : "/studio"}?id=${record.id}`,
+      );
+    }
+  }
+  async function confirm() {
+    if (!confirmation) return;
+    const { kind, record } = confirmation;
+    let success = false;
+    if (kind === "archive") success = await archiveAnnouncement(record.id);
+    else if (kind === "cancel")
+      success = await cancelAnnouncement(record.id, record.revision);
+    else if (kind === "duplicate") {
+      success = await duplicateAnnouncement(record.id);
+      if (success) router.push("/studio");
+    } else {
+      await open(record);
+      success = true;
+    }
+    if (success) {
+      setConfirmation(null);
+      setSelected(null);
+    }
+  }
   return (
     <>
       <PageHeading
         eyebrow="Communication journal"
         title="Every update has a story."
-        description="Revisit school announcements and the approval copies saved on this browser."
+        description="Saved drafts, teacher approvals and completed announcements from the school database."
         action={
           <ButtonLink href="/studio">
             <PenLine size={16} aria-hidden="true" />
-            New announcement
+            Open announcement studio
           </ButtonLink>
         }
       />
       <Notice>
-        School summaries come from the backend. Drafts and demo approval copies
-        are browser-only; approval does not mean an announcement was sent.
+        All records below are persisted in PostgreSQL. Approving a revision does
+        not dispatch calls. Duplicate a completed announcement to create a new
+        draft while preserving its history.
       </Notice>
+      {loadError && (
+        <Notice variant="warning" title="Announcement history unavailable">
+          {loadError}
+          <Button
+            variant="secondary"
+            onClick={() =>
+              void refreshData().catch((error) =>
+                notify(error.message, "warning"),
+              )
+            }
+          >
+            Retry loading
+          </Button>
+        </Notice>
+      )}
       <div className="toolbar">
         <div className="search-field">
           <Search size={17} aria-hidden="true" />
@@ -105,13 +138,31 @@ export default function History() {
             onChange={(e) => setFilter(e.target.value)}
           >
             <option value="all">All statuses</option>
-            <option value="draft">Drafts</option>
-            <option value="approved_demo">Demo approved</option>
-            <option value="completed">Completed school examples</option>
-            <option value="awaiting_verification">Needs verification</option>
-            <option value="verified">Verified</option>
-            <option value="scheduled">Scheduled</option>
-            <option value="cancelled">Cancelled</option>
+            {[
+              "draft",
+              "processing",
+              "review_required",
+              "approved",
+              "dispatching",
+              "completed",
+              "failed",
+              "cancelled",
+            ].map((status) => (
+              <option key={status} value={status}>
+                {status.replaceAll("_", " ")}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label="Archive" htmlFor="history-archive">
+          <Select
+            id="history-archive"
+            value={archived}
+            onChange={(e) => setArchived(e.target.value)}
+          >
+            <option value="active">Not archived</option>
+            <option value="archived">Archived</option>
+            <option value="all">All records</option>
           </Select>
         </Field>
       </div>
@@ -119,14 +170,14 @@ export default function History() {
         <div className="table-surface">
           <table className="data-table">
             <caption className="sr-only">
-              Announcement history with data source
+              Persisted announcement history
             </caption>
             <thead>
               <tr>
                 <th scope="col">Announcement</th>
                 <th scope="col">Classroom</th>
                 <th scope="col">Status</th>
-                <th scope="col">Source</th>
+                <th scope="col">Saved</th>
                 <th scope="col">
                   <span className="sr-only">Details</span>
                 </th>
@@ -138,15 +189,23 @@ export default function History() {
                   <td data-label="Announcement">
                     <div className="person-cell">
                       <FileText size={18} aria-hidden="true" />
-                      <strong>{item.title}</strong>
+                      <span>
+                        <strong>{item.title}</strong>
+                        <small>
+                          Revision {item.revision}
+                          {item.isArchived ? " · Archived" : ""}
+                        </small>
+                      </span>
                     </div>
                   </td>
-                  <td data-label="Classroom">{item.classroom}</td>
+                  <td data-label="Classroom">
+                    {classNames(item.classroomIds)}
+                  </td>
                   <td data-label="Status">
                     <StatusBadge status={item.status} />
                   </td>
-                  <td data-label="Source">
-                    <span className="small-label">{item.source}</span>
+                  <td data-label="Saved">
+                    {item.savedAt ? formatTime(item.savedAt) : "—"}
                   </td>
                   <td data-label="Details">
                     <Button
@@ -163,34 +222,37 @@ export default function History() {
           </table>
         </div>
       ) : (
-        <EmptyState
-          title="Nothing in this view yet"
-          description="Try another filter, or compose a new announcement in the studio."
-          action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setQuery("");
-                setFilter("all");
-              }}
-            >
-              Reset filters
-            </Button>
-          }
-        />
+        !loadError && (
+          <EmptyState
+            title="Nothing in this view yet"
+            description="Try another filter or compose your first announcement in the studio."
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("all");
+                  setArchived("active");
+                }}
+              >
+                Reset filters
+              </Button>
+            }
+          />
+        )
       )}
       <Dialog
         open={!!selected}
-        onClose={() => setSelected(null)}
+        onClose={() => !busy && setSelected(null)}
         title={selected?.title ?? "Announcement"}
-        description={`${selected?.source ?? ""} · announcement details`}
+        description="A saved school record. Historical communication remains preserved."
       >
         {selected && (
           <>
             <dl className="detail-list">
               <div>
-                <dt>Classroom</dt>
-                <dd>{selected.classroom}</dd>
+                <dt>Classrooms</dt>
+                <dd>{classNames(selected.classroomIds)}</dd>
               </div>
               <div>
                 <dt>Status</dt>
@@ -198,36 +260,128 @@ export default function History() {
                   <StatusBadge status={selected.status} />
                 </dd>
               </div>
-              {selected.date && (
+              <div>
+                <dt>Revision</dt>
+                <dd>{selected.revision}</dd>
+              </div>
+              <div>
+                <dt>Eligible recipients</dt>
+                <dd>{selected.recipientCount}</dd>
+              </div>
+              {selected.review?.approvedAt && (
                 <div>
-                  <dt>Demo approved</dt>
-                  <dd>{formatTime(selected.date)}</dd>
-                </div>
-              )}
-              {selected.recipients !== undefined && (
-                <div>
-                  <dt>Preview recipients</dt>
-                  <dd>{selected.recipients} fictional parents</dd>
+                  <dt>Teacher approved</dt>
+                  <dd>{formatTime(selected.review.approvedAt)}</dd>
                 </div>
               )}
             </dl>
-            {selected.text ? (
-              <p className="original-announcement">{selected.text}</p>
-            ) : (
-              <Notice>
-                The summary API provides a title, classroom and state. Full
-                announcement details are pending API integration.
-              </Notice>
-            )}
+            <p className="original-announcement" lang={selected.language}>
+              {selected.text}
+            </p>
             <div className="dialog-actions">
-              {selected.editable ? (
-                <ButtonLink href="/studio">Continue editing</ButtonLink>
-              ) : (
-                <Button onClick={() => setSelected(null)}>Done</Button>
+              {!selected.isArchived &&
+                !["completed", "cancelled", "dispatching"].includes(
+                  selected.status,
+                ) && (
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      dirty
+                        ? setConfirmation({ kind: "open", record: selected })
+                        : void open(selected)
+                    }
+                  >
+                    {selected.status === "approved"
+                      ? "View approval"
+                      : selected.review
+                        ? "Continue verification"
+                        : "Open draft"}
+                  </Button>
+                )}
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() =>
+                  dirty
+                    ? setConfirmation({ kind: "duplicate", record: selected })
+                    : void duplicateAnnouncement(selected.id).then(
+                        (success) => {
+                          if (success) {
+                            setSelected(null);
+                            router.push("/studio");
+                          }
+                        },
+                      )
+                }
+              >
+                <Copy size={15} aria-hidden="true" />
+                Duplicate as draft
+              </Button>
+              {selected.status === "completed" && !selected.isArchived && (
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    setConfirmation({ kind: "archive", record: selected })
+                  }
+                >
+                  <Archive size={15} aria-hidden="true" />
+                  Archive
+                </Button>
               )}
+              {!["completed", "cancelled", "dispatching"].includes(
+                selected.status,
+              ) &&
+                !selected.isArchived && (
+                  <Button
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() =>
+                      setConfirmation({ kind: "cancel", record: selected })
+                    }
+                  >
+                    <X size={15} aria-hidden="true" />
+                    Cancel announcement
+                  </Button>
+                )}
             </div>
           </>
         )}
+      </Dialog>
+      <Dialog
+        open={!!confirmation}
+        onClose={() => !busy && setConfirmation(null)}
+        title={
+          confirmation?.kind === "archive"
+            ? "Archive completed announcement?"
+            : confirmation?.kind === "cancel"
+              ? "Cancel this announcement?"
+              : confirmation?.kind === "duplicate"
+                ? "Duplicate this announcement?"
+                : "Replace unsaved tab changes?"
+        }
+        description={
+          confirmation?.kind === "archive"
+            ? "The completed record and delivery history will be retained. It will move into the archived view."
+            : confirmation?.kind === "cancel"
+              ? "The announcement will enter the cancelled state. No calls will be placed."
+              : confirmation?.kind === "duplicate"
+                ? "A new draft copy will be created in the studio. Unsaved changes in this tab will be replaced. The original record is preserved."
+                : "Opening another announcement replaces the unsaved changes in this tab. Saved database records are preserved."
+        }
+      >
+        <div className="dialog-actions">
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setConfirmation(null)}
+          >
+            Keep current view
+          </Button>
+          <Button disabled={busy} onClick={() => void confirm()}>
+            {busy ? "Saving…" : "Confirm"}
+          </Button>
+        </div>
       </Dialog>
     </>
   );

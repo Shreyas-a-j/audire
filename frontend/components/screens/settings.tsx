@@ -74,7 +74,8 @@ export default function Settings() {
               />
             </Field>
             <p className="field-hint">
-              Account editing and authenticated sign-in are pending integration.
+              You are using a demonstration teacher session. Production account
+              management is not connected.
             </p>
           </Panel>
           <Panel
@@ -153,8 +154,8 @@ export default function Settings() {
             </form>
           </Panel>
           <Panel
-            title="Local demonstration data"
-            description="Manage browser drafts, approval copies and preferences."
+            title="Display preferences"
+            description="Reset the display preferences saved on this browser."
           >
             <p className="muted">
               Clearing this workspace leaves the PostgreSQL demonstration
@@ -163,7 +164,7 @@ export default function Settings() {
             <div className="panel-actions">
               <Button variant="danger" onClick={() => setConfirmReset(true)}>
                 <Trash2 size={16} aria-hidden="true" />
-                Clear browser demo data
+                Reset display preferences
               </Button>
             </div>
           </Panel>
@@ -255,8 +256,8 @@ export default function Settings() {
       <Dialog
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
-        title="Clear this browser’s demo data?"
-        description="This removes your local draft, approval copies and saved preferences. Backend school records will be preserved."
+        title="Reset display preferences?"
+        description="This resets language, table density and motion preferences on this browser. All school records and drafts remain in the database."
       >
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setConfirmReset(false)}>
@@ -269,7 +270,7 @@ export default function Settings() {
               setConfirmReset(false);
             }}
           >
-            Clear browser data
+            Reset preferences
           </Button>
         </div>
       </Dialog>

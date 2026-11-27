@@ -25,18 +25,20 @@ import {
   PreviewLabel,
   Select,
 } from "../ui/primitives";
+import { languages } from "../../lib/demo-data";
 import {
-  languages,
-  previewClassrooms,
-  previewParents,
-} from "../../lib/demo-data";
-import { MAX_CHARACTERS, recipients, validateDraft } from "../../lib/workflow";
+  MAX_CHARACTERS,
+  eligibleRecipients,
+  validatePersistentDraft,
+} from "../../lib/workflow";
 import type { Language, Priority } from "../../lib/types";
 
 export default function Studio({
   initialClassroom,
+  initialId,
 }: {
   initialClassroom?: string;
+  initialId?: string;
 }) {
   const {
     workspace,
@@ -47,6 +49,12 @@ export default function Studio({
     useSample,
     process,
     newDraft,
+    classrooms,
+    parents,
+    busy,
+    loadError,
+    activeAnnouncement,
+    openAnnouncement,
   } = useWorkspace();
   const { draft } = workspace;
   const [newDialog, setNewDialog] = useState(false);
@@ -55,37 +63,76 @@ export default function Studio({
     [recipientDialog, setRecipientDialog] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const errorRef = useRef<HTMLDivElement>(null),
-    applied = useRef(false);
+    applied = useRef<string | null>(null);
+  const [openingError, setOpeningError] = useState<string | null>(null);
   const router = useRouter();
   useEffect(() => {
-    if (ready && !applied.current) {
-      applied.current = true;
-      if (
-        initialClassroom &&
-        previewClassrooms.some((room) => room.id === initialClassroom)
-      )
-        updateDraft({
-          classroomIds: [initialClassroom],
-          audience: "all",
-          recipientIds: [],
+    const key = `${initialId ?? ""}|${initialClassroom ?? ""}`;
+    if (!ready || applied.current === key) return;
+    applied.current = key;
+    if (initialId) {
+      if (activeAnnouncement?.id !== initialId)
+        void openAnnouncement(initialId).then((success) => {
+          if (!success)
+            setOpeningError(
+              "The requested announcement could not be opened. Return to history and try again.",
+            );
         });
+      return;
     }
-  }, [ready, initialClassroom, updateDraft]);
+    if (
+      initialClassroom &&
+      classrooms.some(
+        (room) => room.id === initialClassroom && !room.isArchived,
+      )
+    ) {
+      newDraft();
+      updateDraft({
+        classroomIds: [initialClassroom],
+        audience: "all",
+        recipientIds: [],
+      });
+    }
+  }, [
+    ready,
+    initialId,
+    initialClassroom,
+    classrooms,
+    activeAnnouncement,
+    openAnnouncement,
+    newDraft,
+    updateDraft,
+  ]);
   useEffect(() => {
     if (errors.length) errorRef.current?.focus();
   }, [errors]);
-  if (!ready) return <PageSkeleton />;
-  const selected = recipients(draft);
-  const availableParents = previewParents.filter((parent) =>
-    draft.classroomIds.includes(parent.classroomId),
+  if (
+    !ready ||
+    (initialId && activeAnnouncement?.id !== initialId && !openingError)
+  )
+    return <PageSkeleton />;
+  if (openingError)
+    return (
+      <Notice variant="warning" title="Announcement unavailable">
+        {openingError}
+      </Notice>
+    );
+  const locked =
+    !!activeAnnouncement &&
+    (activeAnnouncement.isArchived ||
+      ["completed", "cancelled", "dispatching", "processing"].includes(
+        activeAnnouncement.status,
+      ));
+  const selected = eligibleRecipients(draft, parents, classrooms);
+  const availableParents = parents.filter((parent) =>
+    parent.classroomIds.some((id) => draft.classroomIds.includes(id)),
   );
-  function processDraft(event: React.FormEvent) {
+  async function processDraft(event: React.FormEvent) {
     event.preventDefault();
-    const validation = validateDraft(draft);
+    const validation = validatePersistentDraft(draft, parents, classrooms);
     setErrors(validation);
     if (validation.length) return;
-    process();
-    router.push("/verification");
+    if (await process()) router.push("/verification");
   }
   function sample() {
     useSample();
@@ -102,6 +149,7 @@ export default function Studio({
           <div className="button-group">
             <Button
               variant="ghost"
+              disabled={busy}
               onClick={() =>
                 draft.text || draft.title ? setNewDialog(true) : newDraft()
               }
@@ -111,6 +159,7 @@ export default function Studio({
             </Button>
             <Button
               variant="secondary"
+              disabled={busy}
               onClick={() =>
                 draft.text || draft.title ? setSampleDialog(true) : sample()
               }
@@ -132,237 +181,292 @@ export default function Studio({
           <span>3</span>Demo approval
         </li>
       </ol>
+      {loadError && (
+        <Notice variant="warning" title="School records unavailable">
+          {loadError}
+        </Notice>
+      )}
+      {activeAnnouncement && (
+        <Notice
+          title={`Saved announcement · ${activeAnnouncement.status.replaceAll("_", " ")}`}
+        >
+          {activeAnnouncement.status === "approved"
+            ? "Editing approved content requires a fresh revision and renewed teacher approval."
+            : activeAnnouncement.status === "completed" ||
+                activeAnnouncement.isArchived
+              ? "This historical announcement is locked. Duplicate it from history to create a new draft."
+              : `Revision ${draft.revision}. Saved content can be reopened from announcement history.`}
+        </Notice>
+      )}
       <form onSubmit={processDraft} noValidate>
-        {errors.length > 0 && (
-          <div
-            ref={errorRef}
-            tabIndex={-1}
-            className="error-summary"
-            role="alert"
-          >
-            <h2>A few details need your attention.</h2>
-            <ul>
-              {errors.map((error) => (
-                <li key={error}>{error}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="studio-grid">
-          <section className="editor-panel" aria-labelledby="editor-heading">
-            <div className="editor-heading">
-              <span className="eyebrow" id="editor-heading">
-                <FileText size={14} aria-hidden="true" /> Compose your
-                announcement
-              </span>
-              <span className="save-state">
-                <span
-                  className={dirty ? "unsaved-dot" : "saved-dot"}
-                  aria-hidden="true"
-                />
-                {dirty
-                  ? "Unsaved changes"
-                  : draft.savedAt
-                    ? "Saved on this browser"
-                    : "New draft"}
-              </span>
+        <fieldset disabled={busy || locked || !!loadError}>
+          {errors.length > 0 && (
+            <div
+              ref={errorRef}
+              tabIndex={-1}
+              className="error-summary"
+              role="alert"
+            >
+              <h2>A few details need your attention.</h2>
+              <ul>
+                {errors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
             </div>
-            <div className="editor-fields">
-              <Field
-                label="Announcement title"
-                htmlFor="announcement-title"
-                required
-              >
-                <Input
-                  id="announcement-title"
-                  name="title"
-                  autoComplete="off"
-                  maxLength={120}
-                  value={draft.title}
-                  onChange={(event) =>
-                    updateDraft({ title: event.target.value })
-                  }
-                  placeholder="Give this update a clear title"
-                  required
-                />
-              </Field>
-              <label className="editor-label" htmlFor="announcement-text">
-                What would you like to share? <span aria-hidden="true">*</span>
-              </label>
-              <textarea
-                id="announcement-text"
-                name="announcement"
-                className="announcement-editor"
-                lang={draft.language}
-                value={draft.text}
-                onChange={(event) => updateDraft({ text: event.target.value })}
-                placeholder="Dear parents,…"
-                maxLength={MAX_CHARACTERS}
-                aria-describedby="dictation-hint character-count"
-                required
-                spellCheck
-              />
-              <div className="editor-bottom">
-                <span id="dictation-hint">
-                  <AudioLines size={15} aria-hidden="true" />
-                  Type, paste, or dictate with Wispr Flow
+          )}
+          <div className="studio-grid">
+            <section className="editor-panel" aria-labelledby="editor-heading">
+              <div className="editor-heading">
+                <span className="eyebrow" id="editor-heading">
+                  <FileText size={14} aria-hidden="true" /> Compose your
+                  announcement
                 </span>
-                <span id="character-count">
-                  {draft.text.length.toLocaleString("en-IN")} / 5,000 characters
-                </span>
-              </div>
-            </div>
-            <div className="dictation-tip">
-              <CircleHelp size={18} aria-hidden="true" />
-              <p>
-                Using Wispr Flow? Click in the editor, activate your configured
-                shortcut, and speak naturally.
-              </p>
-              <Button variant="ghost" onClick={() => setHelp(true)}>
-                How it works <ArrowRight size={14} aria-hidden="true" />
-              </Button>
-            </div>
-          </section>
-          <aside className="audience-panel">
-            <div className="panel-heading">
-              <div>
-                <p className="eyebrow">The right people</p>
-                <h2>Who is this for?</h2>
-              </div>
-              <Users size={20} aria-hidden="true" />
-            </div>
-            <PreviewLabel>Temporary classroom & parent data</PreviewLabel>
-            <fieldset className="classroom-selector">
-              <legend>
-                Classrooms <span aria-hidden="true">*</span>
-              </legend>
-              {previewClassrooms.map((room) => (
-                <label
-                  className={`classroom-option ${draft.classroomIds.includes(room.id) ? "selected" : ""}`}
-                  key={room.id}
-                >
-                  <input
-                    type="checkbox"
-                    checked={draft.classroomIds.includes(room.id)}
-                    onChange={(event) =>
-                      updateDraft({
-                        classroomIds: event.target.checked
-                          ? [...draft.classroomIds, room.id]
-                          : draft.classroomIds.filter((id) => id !== room.id),
-                      })
-                    }
+                <span className="save-state">
+                  <span
+                    className={dirty ? "unsaved-dot" : "saved-dot"}
+                    aria-hidden="true"
                   />
-                  <span>
-                    {room.name}
-                    <small>10 fictional parent profiles</small>
-                  </span>
+                  {dirty
+                    ? "Unsaved changes"
+                    : draft.savedAt
+                      ? "Saved to school database"
+                      : "New draft"}
+                </span>
+              </div>
+              <div className="editor-fields">
+                <Field
+                  label="Announcement title"
+                  htmlFor="announcement-title"
+                  required
+                >
+                  <Input
+                    id="announcement-title"
+                    name="title"
+                    autoComplete="off"
+                    maxLength={120}
+                    value={draft.title}
+                    onChange={(event) =>
+                      updateDraft({ title: event.target.value })
+                    }
+                    placeholder="Give this update a clear title"
+                    required
+                  />
+                </Field>
+                <label className="editor-label" htmlFor="announcement-text">
+                  What would you like to share?{" "}
+                  <span aria-hidden="true">*</span>
                 </label>
-              ))}
-            </fieldset>
-            <Field label="Recipients" htmlFor="audience">
-              <Select
-                id="audience"
-                value={draft.audience}
-                onChange={(event) => {
-                  const audience = event.target.value as "all" | "selected";
-                  updateDraft({ audience });
-                  if (audience === "selected") setRecipientDialog(true);
-                }}
-              >
-                <option value="all">All parents in selected classes</option>
-                <option value="selected">Choose individual parents</option>
-              </Select>
-            </Field>
-            {draft.audience === "selected" && (
-              <Button variant="ghost" onClick={() => setRecipientDialog(true)}>
-                Choose parents ({selected.length}){" "}
-                <ArrowRight size={14} aria-hidden="true" />
-              </Button>
-            )}
-            <Field label="Announcement language" htmlFor="source-language">
-              <Select
-                id="source-language"
-                value={draft.language}
-                onChange={(event) =>
-                  updateDraft({ language: event.target.value as Language })
+                <textarea
+                  id="announcement-text"
+                  name="announcement"
+                  className="announcement-editor"
+                  lang={draft.language}
+                  value={draft.text}
+                  onChange={(event) =>
+                    updateDraft({ text: event.target.value })
+                  }
+                  placeholder="Dear parents,…"
+                  maxLength={MAX_CHARACTERS}
+                  aria-describedby="dictation-hint character-count"
+                  required
+                  spellCheck
+                />
+                <div className="editor-bottom">
+                  <span id="dictation-hint">
+                    <AudioLines size={15} aria-hidden="true" />
+                    Type, paste, or dictate with Wispr Flow
+                  </span>
+                  <span id="character-count">
+                    {draft.text.length.toLocaleString("en-IN")} / 5,000
+                    characters
+                  </span>
+                </div>
+              </div>
+              <div className="dictation-tip">
+                <CircleHelp size={18} aria-hidden="true" />
+                <p>
+                  Using Wispr Flow? Click in the editor, activate your
+                  configured shortcut, and speak naturally.
+                </p>
+                <Button variant="ghost" onClick={() => setHelp(true)}>
+                  How it works <ArrowRight size={14} aria-hidden="true" />
+                </Button>
+              </div>
+            </section>
+            <aside className="audience-panel">
+              <div className="panel-heading">
+                <div>
+                  <p className="eyebrow">The right people</p>
+                  <h2>Who is this for?</h2>
+                </div>
+                <Users size={20} aria-hidden="true" />
+              </div>
+              <PreviewLabel>
+                School database · consent-aware audience
+              </PreviewLabel>
+              <fieldset className="classroom-selector">
+                <legend>
+                  Classrooms <span aria-hidden="true">*</span>
+                </legend>
+                {classrooms
+                  .filter((room) => !room.isArchived)
+                  .map((room) => (
+                    <label
+                      className={`classroom-option ${draft.classroomIds.includes(room.id) ? "selected" : ""}`}
+                      key={room.id}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={draft.classroomIds.includes(room.id)}
+                        onChange={(event) =>
+                          updateDraft({
+                            classroomIds: event.target.checked
+                              ? [...draft.classroomIds, room.id]
+                              : draft.classroomIds.filter(
+                                  (id) => id !== room.id,
+                                ),
+                          })
+                        }
+                      />
+                      <span>
+                        {room.name}
+                        <small>
+                          {
+                            parents.filter((parent) =>
+                              parent.classroomIds.includes(room.id),
+                            ).length
+                          }{" "}
+                          enrolled parent profiles
+                        </small>
+                      </span>
+                    </label>
+                  ))}
+              </fieldset>
+              <Field label="Recipients" htmlFor="audience">
+                <Select
+                  id="audience"
+                  value={draft.audience}
+                  onChange={(event) => {
+                    const audience = event.target.value as "all" | "selected";
+                    updateDraft({ audience });
+                    if (audience === "selected") setRecipientDialog(true);
+                  }}
+                >
+                  <option value="all">All parents in selected classes</option>
+                  <option value="selected">Choose individual parents</option>
+                </Select>
+              </Field>
+              {draft.audience === "selected" && (
+                <Button
+                  variant="ghost"
+                  onClick={() => setRecipientDialog(true)}
+                >
+                  Choose parents ({selected.length}){" "}
+                  <ArrowRight size={14} aria-hidden="true" />
+                </Button>
+              )}
+              <Field label="Announcement language" htmlFor="source-language">
+                <Select
+                  id="source-language"
+                  value={draft.language}
+                  onChange={(event) =>
+                    updateDraft({ language: event.target.value as Language })
+                  }
+                >
+                  {Object.entries(languages).map(([code, language]) => (
+                    <option value={code} key={code}>
+                      {language.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <fieldset className="priority-selector">
+                <legend>Priority</legend>
+                <div className="segmented-control">
+                  {(["standard", "important", "urgent"] as Priority[]).map(
+                    (priority) => (
+                      <label key={priority}>
+                        <input
+                          type="radio"
+                          name="priority"
+                          value={priority}
+                          checked={draft.priority === priority}
+                          onChange={() => updateDraft({ priority })}
+                        />
+                        <span>{priority}</span>
+                      </label>
+                    ),
+                  )}
+                </div>
+              </fieldset>
+              <div className="recipient-summary">
+                <Users size={18} aria-hidden="true" />
+                <div>
+                  <strong>
+                    {selected.length}{" "}
+                    {selected.length === 1 ? "parent" : "parents"} selected
+                  </strong>
+                  <span>
+                    {new Set(selected.map((parent) => parent.language)).size}{" "}
+                    language preferences
+                  </span>
+                </div>
+              </div>
+              <p className="field-hint">
+                Only currently enrolled parents with granted consent are
+                eligible. Opted-out and unknown-consent parents are excluded.
+              </p>
+            </aside>
+          </div>
+          <div className="studio-actions">
+            <p>
+              <span className="keyboard-key">Next</span>Review every detail
+              before approval.
+              <br />
+              <span className="muted">
+                Processing saves the draft and opens manual verification; no AI
+                service is called.
+              </span>
+            </p>
+            <div className="button-group">
+              <Button
+                variant="secondary"
+                onClick={() => void saveDraft()}
+                disabled={
+                  busy ||
+                  !!loadError ||
+                  activeAnnouncement?.isArchived ||
+                  activeAnnouncement?.status === "completed"
                 }
               >
-                {Object.entries(languages).map(([code, language]) => (
-                  <option value={code} key={code}>
-                    {language.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <fieldset className="priority-selector">
-              <legend>Priority</legend>
-              <div className="segmented-control">
-                {(["standard", "important", "urgent"] as Priority[]).map(
-                  (priority) => (
-                    <label key={priority}>
-                      <input
-                        type="radio"
-                        name="priority"
-                        value={priority}
-                        checked={draft.priority === priority}
-                        onChange={() => updateDraft({ priority })}
-                      />
-                      <span>{priority}</span>
-                    </label>
-                  ),
-                )}
-              </div>
-            </fieldset>
-            <div className="recipient-summary">
-              <Users size={18} aria-hidden="true" />
-              <div>
-                <strong>
-                  {selected.length}{" "}
-                  {selected.length === 1 ? "parent" : "parents"} selected
-                </strong>
-                <span>
-                  {new Set(selected.map((parent) => parent.language)).size}{" "}
-                  language preferences
-                </span>
-              </div>
+                <Save size={16} aria-hidden="true" />
+                Save draft
+              </Button>
+              <Button
+                type="submit"
+                disabled={
+                  busy ||
+                  !!loadError ||
+                  activeAnnouncement?.isArchived ||
+                  activeAnnouncement?.status === "completed"
+                }
+              >
+                Process announcement <ArrowRight size={16} aria-hidden="true" />
+              </Button>
             </div>
-            {selected.some((parent) => parent.consent === "unknown") && (
-              <p className="field-hint warning-text">
-                Includes preview profiles with unknown consent. Live dispatch
-                will require current consent.
-              </p>
-            )}
-          </aside>
-        </div>
-        <div className="studio-actions">
-          <p>
-            <span className="keyboard-key">Next</span>Review every detail before
-            approval.
-            <br />
-            <span className="muted">
-              Processing opens a local preview; no AI service is called.
-            </span>
-          </p>
-          <div className="button-group">
-            <Button variant="secondary" onClick={saveDraft}>
-              <Save size={16} aria-hidden="true" />
-              Save draft
-            </Button>
-            <Button type="submit">
-              Process announcement <ArrowRight size={16} aria-hidden="true" />
-            </Button>
           </div>
-        </div>
+        </fieldset>
       </form>
       <p className="privacy-note">
-        Drafts are saved only when you choose Save or Process. They stay in this
-        browser, not the school database.
+        Choose Save or Process to store your draft in the school database.
+        Unsaved changes remain in this tab until saving.
       </p>
       <Dialog
         open={newDialog}
         onClose={() => setNewDialog(false)}
         title="Start a fresh draft?"
-        description="This replaces the current draft in this tab. Any saved approval copies remain in your history."
+        description="This replaces the current draft in this tab. All previously saved drafts and approvals remain in the school database."
       >
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setNewDialog(false)}>
@@ -395,7 +499,7 @@ export default function Studio({
         open={sampleDialog}
         onClose={() => setSampleDialog(false)}
         title="Replace this draft with the sample?"
-        description="Your current text, audience and review checks will be replaced in this tab. The sample uses authored demonstration translations."
+        description="Your current text, audience and review checks will be replaced in this tab. The sample is text only; event details still require manual entry and verification."
       >
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setSampleDialog(false)}>
@@ -410,7 +514,7 @@ export default function Studio({
         open={recipientDialog}
         onClose={() => setRecipientDialog(false)}
         title="Choose individual parents"
-        description="Fictional, local preview profiles. The parent roster API is not connected."
+        description="Enrolled profiles from the school database. Only parents with granted consent can be selected."
       >
         <div className="recipient-list">
           {availableParents.length ? (
@@ -418,6 +522,7 @@ export default function Studio({
               <label key={parent.id} className="recipient-option">
                 <input
                   type="checkbox"
+                  disabled={busy || parent.consent !== "granted"}
                   checked={draft.recipientIds.includes(parent.id)}
                   onChange={(event) =>
                     updateDraft({
@@ -430,7 +535,12 @@ export default function Studio({
                 <span>
                   <strong>{parent.name}</strong>
                   <small>
-                    {parent.student} · {languages[parent.language].name}
+                    {parent.studentName} · {languages[parent.language].name} ·{" "}
+                    {parent.consent === "granted"
+                      ? "Consent granted"
+                      : parent.consent === "revoked"
+                        ? "Opted out"
+                        : "Consent unknown"}
                   </small>
                 </span>
               </label>

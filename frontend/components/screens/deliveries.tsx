@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCheck, Phone, RefreshCw, Search } from "lucide-react";
 import {
   Button,
@@ -9,52 +9,75 @@ import {
   Input,
   Notice,
   PageHeading,
+  PageSkeleton,
   PreviewLabel,
   Select,
   StatusBadge,
 } from "../ui/primitives";
-import {
-  languages,
-  previewDeliveries,
-  previewParents,
-  type PreviewDelivery,
-} from "../../lib/demo-data";
+import { apiRequest } from "../../lib/api-client";
+import type { ApiDelivery } from "../../lib/api-types";
+import { languages } from "../../lib/demo-data";
 import { formatTime } from "../../lib/format";
 export default function Deliveries() {
-  const [query, setQuery] = useState(""),
+  const [records, setRecords] = useState<ApiDelivery[]>([]),
+    [loading, setLoading] = useState(true),
+    [error, setError] = useState<string | null>(null),
+    [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
-    [selected, setSelected] = useState<PreviewDelivery | null>(null);
-  const display = (item: PreviewDelivery) =>
-    item.response === "awaiting" ? item.call : item.response;
-  const filtered = previewDeliveries.filter((item) => {
-    const parent = previewParents.find(
-      (parent) => parent.id === item.parentId,
-    )!;
-    return (
-      parent.name.toLowerCase().includes(query.toLowerCase()) &&
-      (filter === "all" || display(item) === filter)
-    );
-  });
+    [selected, setSelected] = useState<ApiDelivery | null>(null);
+  async function load() {
+    setLoading(true);
+    try {
+      setRecords(await apiRequest<ApiDelivery[]>("/deliveries"));
+      setError(null);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Delivery records could not be loaded.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => {
+    void load();
+  }, []);
+  const display = (item: ApiDelivery) =>
+    ["awaiting", "pending"].includes(item.response) ? item.call : item.response;
+  const filtered = records.filter(
+    (item) =>
+      `${item.parentName} ${item.announcementTitle}`
+        .toLowerCase()
+        .includes(query.toLowerCase()) &&
+      (filter === "all" || display(item) === filter),
+  );
   return (
     <>
       <PageHeading
         eyebrow="Delivery & understanding"
         title="A call connects. A response confirms."
-        description="See the difference between reaching a parent and knowing they understood."
+        description="Historical database records keep call transport and parent acknowledgement separate."
         action={
-          <div className="pending-action">
-            <Button disabled variant="secondary">
+          <div className="button-group">
+            <Button
+              variant="secondary"
+              disabled={loading}
+              onClick={() => void load()}
+            >
               <RefreshCw size={16} aria-hidden="true" />
+              Refresh records
+            </Button>
+            <Button disabled variant="secondary">
               Retry calls · pending
             </Button>
-            <span>Live telephony is not connected</span>
           </div>
         }
       />
-      <Notice title="Delivery interface preview">
-        Seven fixed examples demonstrate every status. They are separate from
-        the backend’s historical totals. Nothing is dialling, queued or being
-        retried in real time.
+      <Notice title="Stored demonstration records · calling disabled">
+        These records come from the school database, including fictional seeded
+        call history. No new call, callback or outbound job can be dispatched in
+        this phase.
       </Notice>
       <div className="delivery-explainer">
         <div>
@@ -76,13 +99,13 @@ export default function Deliveries() {
         <div className="search-field">
           <Search size={17} aria-hidden="true" />
           <label className="sr-only" htmlFor="delivery-search">
-            Search delivery parent
+            Search delivery parent or announcement
           </label>
           <Input
             id="delivery-search"
-            placeholder="Search parent…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search parent or announcement…"
           />
         </div>
         <Field label="Display status" htmlFor="delivery-status">
@@ -92,94 +115,109 @@ export default function Deliveries() {
             onChange={(e) => setFilter(e.target.value)}
           >
             <option value="all">All statuses</option>
-            <option value="pending">Pending</option>
-            <option value="dialling">Dialling</option>
-            <option value="answered">Answered, awaiting response</option>
-            <option value="acknowledged">Acknowledged</option>
-            <option value="unanswered">Unanswered</option>
-            <option value="failed">Failed</option>
-            <option value="callback_requested">Callback requested</option>
+            {[
+              "pending",
+              "dialling",
+              "answered",
+              "acknowledged",
+              "unanswered",
+              "failed",
+              "callback_requested",
+            ].map((status) => (
+              <option key={status} value={status}>
+                {status.replaceAll("_", " ")}
+              </option>
+            ))}
           </Select>
         </Field>
       </div>
-      <div className="table-header">
-        <p>{filtered.length} of 7 status examples</p>
-        <PreviewLabel>Static development data</PreviewLabel>
-      </div>
-      {filtered.length ? (
-        <div className="table-surface">
-          <table className="data-table">
-            <caption className="sr-only">
-              Fictional delivery examples with separate call and acknowledgement
-              states
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Parent</th>
-                <th scope="col">Language</th>
-                <th scope="col">Call status</th>
-                <th scope="col">Parent response</th>
-                <th scope="col">
-                  <span className="sr-only">Details</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((item) => {
-                const parent = previewParents.find(
-                  (parent) => parent.id === item.parentId,
-                )!;
-                return (
-                  <tr key={item.id}>
-                    <td data-label="Parent">
-                      <strong>{parent.name}</strong>
-                      <small className="cell-detail">Grade 1 · A</small>
-                    </td>
-                    <td data-label="Language">
-                      {languages[parent.language].name}
-                    </td>
-                    <td data-label="Call status">
-                      <StatusBadge status={item.call} />
-                    </td>
-                    <td data-label="Parent response">
-                      <StatusBadge status={item.response} />
-                    </td>
-                    <td data-label="Details">
-                      <Button
-                        variant="ghost"
-                        onClick={() => setSelected(item)}
-                        aria-label={`View delivery for ${parent.name}`}
-                      >
-                        View details
-                      </Button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <EmptyState
-          title="No examples match"
-          description="Clear the search or choose another delivery status."
-          action={
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setQuery("");
-                setFilter("all");
-              }}
-            >
-              Reset filters
-            </Button>
-          }
-        />
+      {error && (
+        <Notice variant="warning" title="Delivery history unavailable">
+          {error}
+        </Notice>
       )}
-      <div
-        className="status-legend"
-        aria-label="All delivery status indicators"
-      >
+      {loading ? (
+        <PageSkeleton />
+      ) : (
+        !error && (
+          <>
+            <div className="table-header">
+              <p>
+                {filtered.length} of {records.length} delivery records
+              </p>
+              <PreviewLabel>School database</PreviewLabel>
+            </div>
+            {filtered.length ? (
+              <div className="table-surface">
+                <table className="data-table">
+                  <caption className="sr-only">
+                    Stored delivery records with separate call and
+                    acknowledgement states
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Parent & announcement</th>
+                      <th scope="col">Language</th>
+                      <th scope="col">Call status</th>
+                      <th scope="col">Parent response</th>
+                      <th scope="col">
+                        <span className="sr-only">Details</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filtered.map((item) => (
+                      <tr key={item.id}>
+                        <td data-label="Parent & announcement">
+                          <strong>{item.parentName}</strong>
+                          <small className="cell-detail">
+                            {item.announcementTitle}
+                          </small>
+                        </td>
+                        <td data-label="Language">
+                          {languages[item.language].name}
+                        </td>
+                        <td data-label="Call status">
+                          <StatusBadge status={item.call} />
+                        </td>
+                        <td data-label="Parent response">
+                          <StatusBadge status={item.response} />
+                        </td>
+                        <td data-label="Details">
+                          <Button
+                            variant="ghost"
+                            onClick={() => setSelected(item)}
+                            aria-label={`View delivery for ${item.parentName}`}
+                          >
+                            View details
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <EmptyState
+                title="No delivery records match"
+                description="Try another filter. New announcements are not dispatched in this phase."
+                action={
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setQuery("");
+                      setFilter("all");
+                    }}
+                  >
+                    Reset filters
+                  </Button>
+                }
+              />
+            )}
+          </>
+        )
+      )}
+      <div className="status-legend" aria-label="Delivery status indicators">
         {(
           [
             "pending",
@@ -197,21 +235,19 @@ export default function Deliveries() {
       <Dialog
         open={!!selected}
         onClose={() => setSelected(null)}
-        title="Delivery example"
-        description="A static illustration, not a live call record."
+        title="Stored delivery record"
+        description="Historical demonstration data from the school database."
       >
         {selected && (
           <>
             <dl className="detail-list">
               <div>
                 <dt>Parent</dt>
-                <dd>
-                  {
-                    previewParents.find(
-                      (parent) => parent.id === selected.parentId,
-                    )?.name
-                  }
-                </dd>
+                <dd>{selected.parentName}</dd>
+              </div>
+              <div>
+                <dt>Announcement</dt>
+                <dd>{selected.announcementTitle}</dd>
               </div>
               <div>
                 <dt>Call status</dt>
@@ -226,11 +262,11 @@ export default function Deliveries() {
                 </dd>
               </div>
               <div>
-                <dt>Illustrative attempt time</dt>
+                <dt>Last attempt</dt>
                 <dd>
                   {selected.attemptedAt
                     ? formatTime(selected.attemptedAt)
-                    : "Not applicable to this example"}
+                    : "No attempt recorded"}
                 </dd>
               </div>
             </dl>

@@ -2,7 +2,7 @@
 
 ## Scope and architecture
 
-This repository contains the Phase 1 backend foundation and the Phase 2 frontend of a nine-phase plan. Implement only the phase requested in the current task. Read `docs/PROGRESS.md` before changes to determine completed scope and open work. Read `docs/ARCHITECTURE.md` before changing persistence, state transitions, service boundaries, or provider contracts; read `docs/API_CONTRACT.md` before API changes.
+This repository contains the Phase 1 foundation, Phase 2 interface and Phase 3 persistent demo workflows of a nine-phase plan. Implement only the phase requested in the current task. Read `docs/PROGRESS.md` before changes to determine completed scope and open work. Read `docs/ARCHITECTURE.md` before changing persistence, state transitions, service boundaries, or provider contracts; read `docs/API_CONTRACT.md` before API changes.
 
 The frontend is a Next.js App Router application with strict TypeScript. Fetch backend data from server components via `BACKEND_URL`. FastAPI routes delegate behavior to services; repositories encapsulate database queries. SQLAlchemy models define the domain, Alembic owns schema changes, and PostgreSQL is the integration-test authority. Services own write transactions; dependency-provided sessions close after each request.
 
@@ -22,7 +22,7 @@ The frontend is a Next.js App Router application with strict TypeScript. Fetch b
 
 Demo mode is the startup default. Keep optional provider variables optional. Preserve `docker compose up --build` without `.env` or external services. Demo profiles must have NULL phone numbers and non-dialable `demo:` references. Demo fixtures and placeholders must never contact a live provider. A credential alone must never enable live calls. Live adapters require an explicit later-phase request and safety gates.
 
-Keep backend-backed operations read-only until write APIs are implemented. Phase 2 allows clearly labelled, browser-only drafts, review approvals and preferences; those actions must never imply database writes or real delivery. Keep temporary UI fixtures isolated in `frontend/lib/demo-data.ts`. Authentication, authorization, dispatch, callback handling, and production deployment are unfinished; do not imply they exist. Never commit `.env`, credentials, database files, generated build trees, or virtual environments.
+Phase 3 permits scoped database writes through the demonstration-session APIs. Demo access is explicitly separate from production authentication. Treat the opaque session cookie as server-validated access to the demo school only. Browser requests must use the fixed same-origin server proxy. Persist drafts and manual approvals through services; local storage is not approval authority. Use expected revisions to reject stale edits, and invalidate approval when content or targeting changes. Recheck active enrollment/classroom and granted consent for eligible recipients. Keep dispatch disabled; production identity, AI, callback handling and production deployment remain unfinished. Temporary UI examples must remain isolated and must not replace available API records. Never commit `.env`, credentials, database files, generated build trees, or virtual environments.
 
 ## Verification and completion
 

@@ -21,7 +21,7 @@ def test_readiness_checks_database_and_migration(client):
     assert response.json() == {
         "status": "ready",
         "database": "ok",
-        "migration": "0001_foundation",
+        "migration": "0002_workflows",
     }
 
 

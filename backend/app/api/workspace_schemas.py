@@ -1,0 +1,117 @@
+"""Typed Phase 3 wire contract. Camel case is confined to the HTTP boundary."""
+
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
+
+Language = Literal["en", "hi", "kn"]
+Consent = Literal["unknown", "granted", "revoked"]
+
+
+class WireModel(BaseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, extra="forbid", str_strip_whitespace=True
+    )
+
+
+class ClassroomInput(WireModel):
+    name: str = Field(min_length=1, max_length=80)
+    academic_year: str = Field(min_length=1, max_length=20)
+    room: str = Field(default="", max_length=80)
+
+
+class ClassroomOutput(ClassroomInput):
+    id: UUID
+    is_archived: bool
+
+
+class ParentInput(WireModel):
+    name: str = Field(min_length=1, max_length=120)
+    student_name: str = Field(min_length=1, max_length=120)
+    language: Language
+    consent: Consent
+    consent_source: str = Field(default="", max_length=200)
+    classroom_ids: list[UUID] = Field(default_factory=list, max_length=100)
+
+
+class ParentOutput(ParentInput):
+    id: UUID
+    phone: None = None
+    contact_reference: str
+
+
+class DraftInput(WireModel):
+    title: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=5000)
+    classroom_ids: list[UUID] = Field(min_length=1, max_length=100)
+    audience: Literal["all", "selected"] = "all"
+    recipient_ids: list[UUID] = Field(default_factory=list, max_length=1000)
+    priority: Literal["standard", "important", "urgent"] = "standard"
+    language: Language = "en"
+
+
+class RevisionInput(WireModel):
+    revision: int = Field(ge=1)
+
+
+class DraftUpdate(DraftInput):
+    revision: int = Field(ge=1)
+
+
+class Checks(WireModel):
+    details: bool = False
+    numbers: bool = False
+    audience: bool = False
+    language: bool = False
+
+
+class Review(WireModel):
+    revision: int = Field(ge=1)
+    mode: Literal["manual"] = "manual"
+    event: str = Field(default="", max_length=200)
+    date: str = Field(default="", max_length=10)
+    time: str = Field(default="", max_length=5)
+    location: str = Field(default="", max_length=200)
+    numbers: str = Field(default="", max_length=1000)
+    checks: Checks = Field(default_factory=Checks)
+    approved_at: str | None = None
+
+
+class ReviewInput(RevisionInput):
+    review: Review
+
+
+class AnnouncementOutput(DraftInput):
+    id: UUID
+    revision: int
+    saved_at: str
+    status: str
+    is_archived: bool
+    recipient_count: int
+    review: Review | None
+
+
+class DeliveryOutput(WireModel):
+    id: UUID
+    parent_id: UUID
+    parent_name: str
+    language: Language
+    call: Literal["pending", "dialling", "answered", "unanswered", "failed"]
+    response: Literal["awaiting", "acknowledged", "callback_requested"]
+    attempted_at: str | None
+    detail: str
+    announcement_title: str
+
+
+class Identity(WireModel):
+    id: UUID
+    name: str
+
+
+class SessionOutput(WireModel):
+    demo: Literal[True] = True
+    teacher: Identity
+    school: Identity
+    expires_at: str

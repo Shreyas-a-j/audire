@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LogOut size={17} aria-hidden="true" />
             Welcome screen
           </Link>
-          <p className="phase-label">AUDIRE · Phase 02 / 09</p>
+          <p className="phase-label">AUDIRE · Phase 03 / 09</p>
         </div>
       </aside>
       <div className="workspace-body">
@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="demo-indicator" aria-hidden="true" />
           Demonstration workspace
           <span className="demo-strip-description">
-            Fictional profiles. Browser-only edits. No live calls.
+            Persistent demo records. No live calls.
           </span>
         </div>
         <main id="main-content" tabIndex={-1} className="main-content">
@@ -309,7 +309,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         open={dialog === "profile"}
         onClose={() => setDialog(null)}
         title="Demonstration teacher"
-        description="This is a demo entry, not an authenticated account."
+        description="Password-free demonstration session. Production authentication is not connected."
       >
         <dl className="detail-list">
           <div>
@@ -326,7 +326,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </dl>
         <Notice>
-          Account management and sign-in are pending backend integration.
+          This session is limited to the demonstration school. Production
+          authentication remains a later-phase integration.
         </Notice>
       </Dialog>
     </div>

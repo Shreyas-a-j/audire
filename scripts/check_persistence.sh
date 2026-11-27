@@ -2,6 +2,9 @@
 # Recreates the local stack while retaining its named volume; briefly interrupts localhost:3000.
 set -eu
 cd "$(dirname "$0")/.."
+probe_dir=$(mktemp -d)
+trap 'rm -rf "$probe_dir"' EXIT
+python3 scripts/workflow_probe.py create "$probe_dir"
 probe_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
 docker compose exec -T backend python - "$probe_id" <<'PY'
 import sys
@@ -28,4 +31,5 @@ with SessionLocal.begin() as session:
     session.delete(marker)
 print('PASS independent database marker survived full container recreation; probe removed')
 PY
+python3 scripts/workflow_probe.py verify "$probe_dir"
 ./scripts/smoke.sh

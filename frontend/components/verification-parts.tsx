@@ -116,7 +116,7 @@ export function TranslationComparison({
     return (
       <EmptyState
         title="Translation integration pending"
-        description="This custom announcement has not been translated. Authored translations are available only for the unchanged judge’s sample."
+        description="This announcement has not been translated. Translation and back-translation services are pending integration."
       />
     );
   return (
@@ -134,12 +134,12 @@ export function TranslationComparison({
         <p className="eyebrow">Back-translation comparison</p>
         <p>
           {isOriginal
-            ? "The English text is the original announcement."
+            ? "This is the original announcement; a back-translation has not been generated."
             : backTranslation}
         </p>
         <p className="field-hint">
-          Fixed demonstration copy, not an AI result. Changes to the message
-          require a new translation.
+          Translation and back-translation will be generated only after their
+          provider integration is implemented.
         </p>
       </div>
     </div>

@@ -80,6 +80,7 @@ def seed_demo(session: Session) -> None:
             name=f"Fictional Parent {index + 1:02}",
             contact_reference=f"demo:{key}",
             phone_e164=None,
+            student_name=f"Fictional Student {index + 1:02}",
             is_demo=True,
             preferred_language=languages[index % 3],
             consent_status="granted",
@@ -128,6 +129,7 @@ def seed_demo(session: Session) -> None:
             status="completed",
             source_language="en",
             revision=1,
+            classroom_ids=[str(classroom.id)],
         )
         ensure(
             AnnouncementVerification,

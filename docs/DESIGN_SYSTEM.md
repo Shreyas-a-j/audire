@@ -1,4 +1,4 @@
-# AUDIRE interface system — Phase 2
+# AUDIRE interface system — Phase 3
 
 ## Direction
 
@@ -31,27 +31,28 @@ Native `<dialog>` supplies modal focus containment and Escape behavior; opening 
 | `/dashboard` | Backend demo communication statistics and recent announcements |
 | `/studio` | Announcement composition, audience, priority, save/process controls |
 | `/verification` | Event/number/date checks, language comparison, demo approval |
-| `/classrooms` | Searchable classroom preview, roster dialogs, compose-for-class links |
-| `/parents` | Parent directory preview, search/filter and profile dialogs |
-| `/history` | Backend summary records and separately labelled browser draft/approval copies |
-| `/deliveries` | Seven status examples, filtering and separate call/response columns |
-| `/settings` | Browser preferences, integration status and local-data reset |
+| `/classrooms` | Persistent classroom search/filter, create/edit/archive, enrolled-parent dialogs and compose-for-class links |
+| `/parents` | Persistent parent directory, create/edit, language, consent and classroom assignments |
+| `/history` | Persistent announcement history with status/archive filters, duplicate, cancel and archive actions |
+| `/deliveries` | Stored delivery records, filtering and separate call/response columns |
+| `/settings` | Browser display preferences, integration status and demonstration-session context |
 
 The desktop sidebar becomes a modal navigation menu on smaller screens. Tables become labelled record rows on mobile. Layouts use `minmax(0, 1fr)` and wrap controls; long content wraps within its column. Inputs use a minimum 16px font on mobile to avoid focus zoom. Loading skeletons and route error/not-found screens are part of the application.
 
 ## Data and integration boundaries
 
-- `lib/server.ts` fetches `/api/v1/demo/summary`, `/healthz`, and `/readyz` server-side using `BACKEND_URL`. It validates the summary shape and does not replace unavailable backend numbers with fixtures.
-- `lib/demo-data.ts` is the only source of temporary roster, delivery, judge’s sample, translation and back-translation fixtures. Preview banners identify their scope; they are not database records or live results.
-- `lib/workflow.ts` contains draft/review validation and storage restoration. `workspace-provider.tsx` manages tab state, explicit browser persistence and notifications. The storage key is `audire:phase2:workspace`; this is a demo convenience, not authenticated or production storage.
-- Save/Process/Approval/Save preferences explicitly persist local state. Editing is held in the tab until one of those actions; leaving with unsaved changes has a warning. Every draft/audience/priority/language edit increments revision and clears review. Editing event details clears review checks. Reloading always requires renewed confirmation, even when a local approval copy exists.
-- “Process” prepares an authored review for the exact unchanged English sample. Custom text opens blank manual detail fields. No custom translation, extraction, back-translation or audio is fabricated.
-- Dates and times are confirmed as absolute school-local values and displayed in Asia/Kolkata. Inputs reject invalid calendar dates and time values before demo approval.
+- `lib/server.ts` fetches `/api/v1/demo/summary`, `/healthz`, `/readyz` and the current demo session server-side using `BACKEND_URL`. It validates the summary shape and does not replace unavailable backend numbers with fixtures.
+- Browser reads and writes use `lib/api-client.ts` against the same-origin `/api/backend/*` proxy. The proxy forwards only the demo cookie, rejects cross-origin mutations, restricts the exposed API surface and preserves upstream errors/request IDs.
+- `lib/demo-data.ts` now supplies language labels, the judge’s sample text, authored translation previews and retired Phase 2 fixture exports used by the legacy unit tests. Live roster, draft, history and delivery data come from the API; preview banners identify anything that is not a database record.
+- `lib/workflow.ts` contains persistent draft validation, server-backed eligibility and IST date/time helpers. `workspace-provider.tsx` owns API-loaded classrooms/parents/announcements, the active announcement, tab state, notifications and display preferences. Local storage stores only display preferences and an optional active-announcement identifier; it is never approval authority.
+- Save/Process/Review/Approve persist through the API. Editing is held in the tab until one of those actions; leaving with unsaved changes has a warning. Every draft/audience/priority/language edit requires the current revision and clears review. Editing event details clears review checks. A stale revision surfaces a conflict instead of overwriting a newer record.
+- “Process” stores blank manual detail fields for every announcement. Teachers enter event/date/time/location/numbers themselves; no extraction, translation, back-translation or audio is fabricated.
+- Dates and times are confirmed as absolute school-local values and displayed in Asia/Kolkata. Inputs reject invalid calendar dates and time values before approval, and the server validates them again.
 - Answered is a call state. Acknowledged and callback requested are response states. The UI displays both independently; no answer event implies acknowledgement.
-- Add/edit roster actions, audio preview, real retry/callback and external-provider actions are disabled with visible pending labels. No client credentials or unsupported Wispr Flow API are introduced.
+- Classroom/parent create-edit, enrollment, consent and draft/approval persistence are enabled. Audio preview, translation, real retry/callback, dispatch and external-provider actions remain disabled with visible pending labels. No client credentials or unsupported Wispr Flow API are introduced.
 
 ## Accessibility and verification
 
 Use visible focus outlines, semantic landmarks/headings, explicitly labelled native fields and non-color status text. Source/editor text uses the chosen language; translated text and English back-translations have separate language attributes for assistive technology. Honor system reduced motion and the optional browser preference. Keep notifications in normal document flow so they do not cover controls. Native dialog containment and route-heading focus support keyboard navigation.
 
-Run `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend`. Exercise sample → process → confirm → approve → history, custom-text manual review, edit invalidation, storage failure/recovery, empty filters, mobile navigation, and focus restoration. Run the existing Compose startup and smoke checks to verify the Phase 1 foundation remains available.
+Run `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend`. Exercise demo entry, classroom create/edit/archive, parent create/edit with consent filtering, sample/custom draft save and reopen, process → manual review → approve, revision-conflict handling, empty filters, mobile navigation and focus restoration. Run `./scripts/test.sh`, `docker compose up --build -d --wait`, `./scripts/smoke.sh` and `./scripts/check_persistence.sh` to verify persistence, proxy and container behavior.

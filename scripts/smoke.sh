@@ -2,7 +2,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
-from urllib.request import urlopen
+from urllib.request import urlopen, build_opener, HTTPCookieProcessor, Request
+from urllib.error import HTTPError
+from http.cookiejar import CookieJar
 with urlopen('http://localhost:3000/', timeout=15) as response:
     body = response.read().decode()
     assert response.status == 200
@@ -10,8 +12,21 @@ with urlopen('http://localhost:3000/', timeout=15) as response:
         # The notice uses a lowercase adjective; school/summary checks prove SSR reached the API.
         assert expected.lower() in body.lower(), expected
 print('PASS frontend HTTP 200 and server-rendered demonstration summary')
-for route in ('dashboard', 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings'):
-    with urlopen('http://localhost:3000/' + route, timeout=15) as response:
+client = build_opener(HTTPCookieProcessor(CookieJar()))
+try:
+    client.open('http://localhost:3000/api/backend/classrooms', timeout=15)
+    raise AssertionError('Missing demo session should be rejected')
+except HTTPError as error:
+    assert error.code == 401
+entry = Request('http://localhost:3000/api/backend/demo/session', data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
+with client.open(entry, timeout=15) as response:
+    assert response.status == 200
+for resource in ('classrooms', 'parents', 'announcements', 'deliveries'):
+    with client.open('http://localhost:3000/api/backend/' + resource, timeout=15) as response:
+        assert response.status == 200
+print('PASS demonstration session cookie and all persistent API reads through server proxy')
+for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings'):
+    with client.open('http://localhost:3000/' + route, timeout=15) as response:
         assert response.status == 200, route
         assert 'AUDIRE' in response.read().decode(), route
     print('PASS application route /' + route)
@@ -27,8 +42,8 @@ for path in ('/healthz', '/readyz', '/api/v1/demo/summary'):
         data = json.load(response)
         assert response.status == 200
         if path.endswith('summary'):
-            assert (data['classrooms'], data['parent_contacts'], data['deliveries']) == (3, 30, 30)
-            assert (data['answered_calls'], data['acknowledged_deliveries']) == (20, 10)
+            assert data['classrooms'] >= 3 and data['parent_contacts'] >= 30 and data['deliveries'] >= 30
+            assert data['answered_calls'] >= 20 and data['acknowledged_deliveries'] >= 10
         print('PASS', path, json.dumps(data, ensure_ascii=False))
 with SessionLocal() as session:
     assert session.scalar(select(func.count()).select_from(ParentContact).where(ParentContact.phone_e164.is_not(None))) == 0

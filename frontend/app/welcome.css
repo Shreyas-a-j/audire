@@ -296,3 +296,11 @@
   align-items: center;
   gap: 6px;
 }
+.entry-panel > .demo-entry-control {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: 8px;
+}
+.entry-panel > .demo-entry-control .button {
+  padding: 12px 24px;
+}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCheck, ClipboardCheck, Save } from "lucide-react";
 import { useWorkspace } from "../workspace-provider";
 import {
@@ -19,28 +19,77 @@ import {
   OriginalAnnouncement,
   TranslationComparison,
 } from "../verification-parts";
-import { canApprove, recipients, reviewIsSample } from "../../lib/workflow";
-import { languages, sampleTranslations } from "../../lib/demo-data";
-import { classNames } from "../../lib/format";
+import {
+  absoluteEventTime,
+  eligibleRecipients,
+  validatePersistentDraft,
+} from "../../lib/workflow";
+import { languages } from "../../lib/demo-data";
 import type { Language, Review } from "../../lib/types";
-export default function Verification() {
-  const { workspace, ready, updateReview, approveReview, saveDraft } =
-    useWorkspace();
+export default function Verification({ initialId }: { initialId?: string }) {
+  const {
+    workspace,
+    ready,
+    busy,
+    loadError,
+    classrooms,
+    parents,
+    activeAnnouncement,
+    openAnnouncement,
+    updateReview,
+    approveReview,
+    saveReview,
+  } = useWorkspace();
   const [language, setLanguage] = useState<Language>("hi"),
     [confirmation, setConfirmation] = useState(false);
-  if (!ready) return <PageSkeleton />;
+  const requested = useRef<string | null>(null);
+  const [openingError, setOpeningError] = useState<string | null>(null);
+  useEffect(() => {
+    if (ready && initialId && requested.current !== initialId) {
+      requested.current = initialId;
+      if (activeAnnouncement?.id !== initialId)
+        void openAnnouncement(initialId).then((success) => {
+          if (!success)
+            setOpeningError(
+              "The requested announcement could not be opened. Return to history and try again.",
+            );
+        });
+    }
+  }, [ready, initialId, activeAnnouncement, openAnnouncement]);
+  if (
+    !ready ||
+    (initialId && activeAnnouncement?.id !== initialId && !openingError)
+  )
+    return <PageSkeleton />;
+  if (openingError)
+    return (
+      <Notice variant="warning" title="Announcement unavailable">
+        {openingError}
+      </Notice>
+    );
   const { draft, review } = workspace;
-  if (!review || review.revision !== draft.revision)
+  if (loadError)
+    return (
+      <>
+        <PageHeading
+          eyebrow="Teacher verification"
+          title="School records could not be loaded."
+          description="Your saved announcements remain in the database."
+        />
+        <Notice variant="warning">{loadError}</Notice>
+      </>
+    );
+  if (!review || review.revision !== draft.revision || !activeAnnouncement)
     return (
       <>
         <PageHeading
           eyebrow="Teacher verification"
           title="A moment for the important details."
-          description="Compose an announcement first, then bring it here for a careful review."
+          description="Compose and process a saved announcement before reviewing it."
         />
         <EmptyState
           title="No announcement is ready for review"
-          description="Processing a draft opens this interface. Editing an announcement resets earlier checks and approval."
+          description="Open a saved draft from history or compose a new announcement. Any content edit requires processing and renewed verification."
           action={
             <ButtonLink href="/studio">
               Open announcement studio{" "}
@@ -50,7 +99,27 @@ export default function Verification() {
         />
       </>
     );
-  const sample = reviewIsSample(draft, review);
+  const selected = eligibleRecipients(draft, parents, classrooms);
+  const classNames = draft.classroomIds
+    .map(
+      (id) =>
+        classrooms.find((room) => room.id === id)?.name ?? "Archived classroom",
+    )
+    .join(", ");
+  const approved =
+    activeAnnouncement.status === "approved" && !!review.approvedAt;
+  const locked =
+    activeAnnouncement.isArchived ||
+    !["review_required", "approved"].includes(activeAnnouncement.status);
+  const eligible =
+    !validatePersistentDraft(draft, parents, classrooms).length &&
+    review.revision === draft.revision &&
+    !!review.event.trim() &&
+    !!review.location.trim() &&
+    !!review.numbers.trim() &&
+    !!absoluteEventTime(review.date, review.time) &&
+    Object.values(review.checks).every(Boolean) &&
+    !locked;
   const checks: {
     key: keyof Review["checks"];
     label: string;
@@ -69,19 +138,15 @@ export default function Verification() {
     {
       key: "audience",
       label: "The selected classrooms, recipients and priority are correct.",
-      detail: `${recipients(draft).length} preview ${recipients(draft).length === 1 ? "parent" : "parents"} · ${classNames(draft.classroomIds)} · ${draft.priority} priority`,
+      detail: `${selected.length} eligible parents · ${classNames} · ${draft.priority} priority`,
     },
     {
       key: "language",
-      label: sample
-        ? "I understand these are authored sample translations, not generated output."
-        : "I understand translation and audio generation are still pending.",
+      label: "I understand translation and audio generation are still pending.",
       detail:
-        "This approval is a local demonstration only. It cannot authorize a real call.",
+        "Approval stores manual verification only. No call will be dispatched in this phase.",
     },
   ];
-  const eligible = canApprove(draft, review),
-    approved = !!review.approvedAt;
   return (
     <>
       <PageHeading
@@ -103,37 +168,31 @@ export default function Verification() {
           <span>2</span>Verify details
         </li>
         <li>
-          <span>3</span>Demo approval
+          <span>3</span>Teacher approval
         </li>
       </ol>
       <Notice
         variant={approved ? "success" : "warning"}
         title={
           approved
-            ? "Demo approval saved. No calls placed."
-            : sample
-              ? "A demonstration, with every detail visible."
-              : "Manual review · AI extraction is not connected."
+            ? "Teacher approval saved. No calls placed."
+            : "Manual verification · AI extraction is not connected."
         }
       >
         {approved
-          ? "A browser-only approval copy is available in Announcement history. Live dispatch and persistence APIs are pending."
-          : sample
-            ? "Event information, translations and back-translations below are fixed, authored examples. They were not generated by an AI service."
-            : "Enter the event details yourself. This custom message has not been translated, back-translated, or converted to audio."}
+          ? "The current revision and teacher verification are stored in the school database. Editing the announcement requires renewed approval."
+          : "Enter structured details and check them against the original. This message has not been automatically extracted, translated, back-translated or converted to audio."}
       </Notice>
       <div className="verification-grid">
         <div className="stack">
-          <EventInformation review={review} onChange={updateReview} />
+          <fieldset disabled={approved || locked || busy}>
+            <EventInformation review={review} onChange={updateReview} />
+          </fieldset>
           <OriginalAnnouncement text={draft.text} language={draft.language} />
           <Panel
             title="Language review"
-            description="Compare meaning, especially dates and numbers."
-            action={
-              <PreviewLabel>
-                {sample ? "Authored sample" : "Pending integration"}
-              </PreviewLabel>
-            }
+            description="Translation and speech services will be connected in a later phase."
+            action={<PreviewLabel>Pending integration</PreviewLabel>}
           >
             <div
               className="language-tabs"
@@ -142,8 +201,9 @@ export default function Verification() {
             >
               {(["en", "hi", "kn"] as Language[]).map((code) => (
                 <Button
-                  variant={language === code ? "primary" : "ghost"}
                   key={code}
+                  variant={language === code ? "primary" : "ghost"}
+                  lang={code}
                   aria-pressed={language === code}
                   onClick={() => setLanguage(code)}
                 >
@@ -151,19 +211,12 @@ export default function Verification() {
                 </Button>
               ))}
             </div>
-            <div>
-              <TranslationComparison
-                language={languages[language].name}
-                languageCode={language}
-                text={sample ? sampleTranslations[language].text : undefined}
-                backTranslation={
-                  sample
-                    ? sampleTranslations[language].backTranslation
-                    : undefined
-                }
-                isOriginal={language === "en"}
-              />
-            </div>
+            <TranslationComparison
+              language={languages[language].name}
+              languageCode={language}
+              text={language === draft.language ? draft.text : undefined}
+              isOriginal={language === draft.language}
+            />
             <AudioPreview />
           </Panel>
         </div>
@@ -171,7 +224,7 @@ export default function Verification() {
           <div className="panel-heading">
             <div>
               <p className="eyebrow">A teacher’s careful eye</p>
-              <h2>Ready for demo approval?</h2>
+              <h2>Ready for teacher approval?</h2>
             </div>
             <ClipboardCheck size={21} aria-hidden="true" />
           </div>
@@ -179,62 +232,68 @@ export default function Verification() {
             Fill in the event details, then confirm each item. Editing details
             resets these checks.
           </p>
-          <div className="verification-checks">
-            {checks.map((item) => (
-              <label key={item.key}>
-                <input
-                  type="checkbox"
-                  checked={review.checks[item.key]}
-                  onChange={(e) =>
-                    updateReview({
-                      checks: {
-                        ...review.checks,
-                        [item.key]: e.target.checked,
-                      },
-                    })
-                  }
-                />
-                <span>
-                  <strong>{item.label}</strong>
-                  <small>{item.detail}</small>
-                </span>
-              </label>
-            ))}
-          </div>
+          <fieldset disabled={busy || approved || locked}>
+            <div className="verification-checks">
+              {checks.map((item) => (
+                <label key={item.key}>
+                  <input
+                    type="checkbox"
+                    checked={review.checks[item.key]}
+                    onChange={(event) =>
+                      updateReview({
+                        checks: {
+                          ...review.checks,
+                          [item.key]: event.target.checked,
+                        },
+                      })
+                    }
+                  />
+                  <span>
+                    <strong>{item.label}</strong>
+                    <small>{item.detail}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <p className="approval-progress">
             {Object.values(review.checks).filter(Boolean).length} of 4 checks
             confirmed
           </p>
           <Button
             className="full-width"
-            disabled={!eligible || approved}
+            disabled={busy || approved || !eligible}
             onClick={() => setConfirmation(true)}
             aria-describedby="approval-requirements"
           >
             <CheckCheck size={16} aria-hidden="true" />
-            {approved ? "Demo approved" : "Approve demo announcement"}
+            {approved ? "Approved" : "Approve announcement"}
           </Button>
           <p className="field-hint" id="approval-requirements">
-            {!eligible
-              ? "Complete valid event details and all four checks to enable approval."
-              : "Approval is stored on this browser. It does not schedule calls."}
+            {approved
+              ? "The school database has the approved revision."
+              : !eligible
+                ? "Complete valid event details, all four checks and an eligible audience to enable approval."
+                : "Approval is stored in the database. It does not schedule calls."}
           </p>
-          <Button variant="ghost" onClick={saveDraft}>
+          <Button
+            variant="ghost"
+            disabled={busy || approved || locked}
+            onClick={() => void saveReview()}
+          >
             <Save size={15} aria-hidden="true" />
-            Save review on this browser
+            Save manual verification
           </Button>
-          {approved && (
-            <ButtonLink href="/history" variant="secondary">
-              View approval copy
-            </ButtonLink>
-          )}
+          <ButtonLink href="/history" variant="secondary">
+            View announcement history
+          </ButtonLink>
         </aside>
       </div>
       <Dialog
         open={confirmation}
-        onClose={() => setConfirmation(false)}
-        title="Save your demo approval?"
-        description="You have reviewed the current announcement revision. This saves a local approval copy only; no calls, translations or audio will be generated."
+        onClose={() => !busy && setConfirmation(false)}
+        title="Save teacher approval?"
+        description="The server will validate the current revision, structured details, consent eligibility and every confirmation. This will not place calls."
       >
         <dl className="detail-list">
           <div>
@@ -242,22 +301,26 @@ export default function Verification() {
             <dd>{draft.title}</dd>
           </div>
           <div>
-            <dt>Audience</dt>
-            <dd>{recipients(draft).length} fictional parents</dd>
+            <dt>Eligible recipients</dt>
+            <dd>{selected.length} demo parents</dd>
           </div>
         </dl>
         <div className="dialog-actions">
-          <Button variant="secondary" onClick={() => setConfirmation(false)}>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setConfirmation(false)}
+          >
             Keep reviewing
           </Button>
           <Button
-            onClick={() => {
-              approveReview();
-              setConfirmation(false);
+            disabled={busy || !eligible}
+            onClick={async () => {
+              if (await approveReview()) setConfirmation(false);
             }}
           >
             <CheckCheck size={16} aria-hidden="true" />
-            Save demo approval
+            {busy ? "Saving approval…" : "Save teacher approval"}
           </Button>
         </div>
       </Dialog>

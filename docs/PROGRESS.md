@@ -1,5 +1,61 @@
 # AUDIRE implementation progress
 
+## Phase 3 — persistent demonstration application
+
+Implemented on 27 November 2026. Phase 3 converts the Phase 2 interface into a PostgreSQL-backed demonstration application without changing the visual direction, adding production authentication, or enabling any real call.
+
+### Completed functionality
+
+| Area | Implemented behaviour |
+| --- | --- |
+| Demonstration access | Password-free teacher entry creates an opaque 8-hour session token. Only its SHA-256 hash and expiry are stored in `demo_sessions`; the token is an HttpOnly, SameSite=Lax cookie. Demo access is separate from production authentication. |
+| Classroom management | Create, edit, search, filter by active/archived status, view enrolled parents, and archive with confirmation. Archived classrooms retain enrollments and history but reject editing and new selection. |
+| Parent management | Create/edit fictional profiles, assign and remove classroom enrollments, set English/Hindi/Kannada preference, and set unknown/granted/revoked consent with evidence and revocation timestamps. Search and filter by name, classroom, language and consent. Revocation cancels pending/queued deliveries. |
+| Announcement management | Create, save draft, reopen, edit with revision checks, select active classrooms and eligible recipients, set priority/language, list history, duplicate, archive completed records, and validate required fields. |
+| Lifecycle | Explicit `draft → processing → review_required → approved → dispatching → completed` graph with `failed`/`cancelled` branches and invalid-transition rejection. Content/targeting edits increment the revision, snapshot the previous revision, clear approval and return to draft. |
+| Manual verification | Processing records `processing` and `review_required` synchronously with blank structured fields. Teachers enter event/date/time/location/numbers, save partial review, and approve only after server-side validation of all fields, four checks, current revision and fresh eligibility. No AI, translation, audio or dispatch is invoked. |
+| Integration | Browser writes and reads use the same-origin `/api/backend/*` proxy; the frontend replaces Phase 2 roster/draft/history fixtures with API records. Loading, empty, validation and success/error states are wired through the shared workspace provider. |
+| Persistence | Reversible Alembic revision `0002_workflows` adds demo sessions, announcement revision snapshots, archive flags, priority/audience/selection snapshots, manual review/approval metadata and parent student names while preserving Phase 1 records. |
+
+### Architectural decisions
+
+1. Demo sessions are a separate access mechanism, not a placeholder for production authentication. The cookie grants the seeded demonstration school/teacher only while demo mode is enabled; expiry and teacher activity are checked on each API request.
+2. Browser traffic never addresses the backend hostname directly. The Next.js proxy forwards only the demo cookie, enforces same-origin mutations, restricts the exposed path surface, caps body size and preserves upstream errors/request IDs.
+3. Classroom archive is a soft state. History and enrollments remain intact; eligibility and new-selection queries exclude archived classrooms.
+4. Announcement revision is the optimistic-concurrency token. A stale expected revision returns 409; an approved record cannot be silently changed because any content/audience/priority/language edit returns it to draft and requires renewed verification.
+5. The Phase 1 single `classroom_id` remains the primary classroom. Validated `classroom_ids` JSON snapshots add multi-classroom targeting without breaking existing history.
+6. Eligibility is computed server-side from current active enrollments, active selected classrooms and granted consent. Explicit recipient selection is intersected with that set and cannot bypass consent.
+7. Manual processing is synchronous in this phase. `failed`, `dispatching` and `completed` transitions exist in the state graph but no endpoint drives them; no delivery or provider job is created by approval.
+8. Audit events are appended for classroom, parent, announcement, review and approval mutations with minimal payloads.
+
+### Actual verification results
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Backend suite | `./scripts/test.sh` | Passed: **62 tests in 16.05s**, zero warnings; migration drift check, Ruff lint and formatting passed |
+| Frontend behaviour | `npm run test --prefix frontend` | Passed: **20 tests**, 0 failures |
+| Frontend type check | `npm run typecheck --prefix frontend` | Passed |
+| Production build | `npm run build --prefix frontend` | Passed; welcome, eight workspace routes and `/api/backend/[...path]` built |
+| Compose configuration/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 300` | Passed without `.env`; PostgreSQL, backend and frontend healthy |
+| End-to-end workflow probe | `python3 scripts/workflow_probe.py create <dir>`; `... verify <dir>` | Passed: classroom, parent/enrollment and draft created through the proxy; draft reopened; manual review approved; approval survived a fresh GET; no delivery jobs created; revoked contact excluded |
+| Full persistence | `./scripts/check_persistence.sh` | Passed: independent committed marker, demo session, classroom, parent/enrollment, draft and approval survived `down` and container recreation; smoke checks passed afterward |
+| API/render smoke | `./scripts/smoke.sh` | Passed: session cookie, classroom/parent/announcement/delivery reads, all workspace routes, readiness at `0002_workflows`, seed counts and NULL demonstration phones |
+
+One initial probe returned 404 because the running frontend container predated the new proxy route; rebuilding with `docker compose up --build` resolved it. All results above were recorded after that rebuild.
+
+### Remaining limitations
+
+- CSV parent import is not implemented. Parent creation is form-based only.
+- Production identity/authorization, AI extraction, translation/back-translation, speech generation, dispatch queues, telephony, callbacks/retries, parent-response ingestion and live notifications remain later phases.
+- `failed`, `dispatching` and `completed` transitions are defined but no Phase 3 endpoint drives them. Seeded historical completed records remain readable and duplicable.
+- The demonstration database now contains fictional records created by verification probes. They are clearly labelled and non-dialable; tests use the isolated tmpfs test database.
+- `frontend/lib/workflow.ts` retains retired Phase 2 local-storage helpers and fixture validation used by the Phase 2 unit tests. The live screens use `eligibleRecipients` and `validatePersistentDraft` against API records; the legacy helpers are not approval authority.
+- Browser verification was performed through the same-origin HTTP proxy and rendered-route smoke checks, not a full assistive-technology or cross-browser certification.
+
+### Recommended next phase
+
+Add the asynchronous processing/dispatch pipeline behind explicit activation gates, starting with a durable job/outbox design, revision-pinned translation/audio generation, idempotent provider callbacks and current-consent rechecks at dispatch time. Keep production identity separate from the demonstration session and preserve the existing revision/approval evidence model.
+
 ## Phase 2 — frontend design system and application interface
 
 Implemented on 27 November 2026. Phase 2 is an interface implementation; the Phase 1 backend, database models/migrations, Dockerfiles and Compose configuration remain unchanged.

@@ -60,3 +60,31 @@ export async function getSnapshot(): Promise<Snapshot> {
     checkedAt: new Date().toISOString(),
   };
 }
+
+/** Demo access is separate from any future production identity provider. */
+export async function getDemoSession(): Promise<{
+  demo: true;
+  teacher: { id: string; name: string };
+  school: { id: string; name: string };
+} | null> {
+  const { cookies } = await import("next/headers");
+  const token = (await cookies()).get("audire_demo")?.value;
+  if (!token) return null;
+  try {
+    const response = await fetch(
+      `${process.env.BACKEND_URL ?? "http://localhost:8000"}/api/v1/demo/session`,
+      {
+        headers: { Cookie: `audire_demo=${encodeURIComponent(token)}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!response.ok) return null;
+    const session = await response.json();
+    return session.demo === true && session.teacher?.id && session.school?.id
+      ? session
+      : null;
+  } catch {
+    return null;
+  }
+}

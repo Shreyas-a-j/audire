@@ -4,6 +4,7 @@ import uuid
 from fastapi import FastAPI, Request
 
 from app.api.routes import router
+from app.api.workspace_routes import router as workspace_router
 from app.core.errors import register_error_handlers
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -12,8 +13,8 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 def create_app() -> FastAPI:
     app = FastAPI(
         title="AUDIRE",
-        version="0.1.0",
-        description="Phase 1: local demo foundation. No live calls or AI integrations.",
+        version="0.3.0",
+        description="Phase 3: persistent demonstration workflows. No live calls or AI integrations.",
     )
     register_error_handlers(app)
 
@@ -25,6 +26,7 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(router)
+    app.include_router(workspace_router)
     return app
 
 

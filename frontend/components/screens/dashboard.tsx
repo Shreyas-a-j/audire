@@ -11,7 +11,10 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "../workspace-provider";
 import {
+  Button,
   ButtonLink,
+  Notice,
+  PageSkeleton,
   EmptyState,
   PageHeading,
   Panel,
@@ -21,13 +24,30 @@ import {
 import { languages } from "../../lib/demo-data";
 import type { Language } from "../../lib/types";
 export default function Dashboard() {
-  const { snapshot } = useWorkspace();
+  const {
+    snapshot,
+    classrooms,
+    parents,
+    announcements,
+    ready,
+    loadError,
+    refreshData,
+  } = useWorkspace();
+  if (!ready) return <PageSkeleton />;
+  if (loadError)
+    return (
+      <Notice variant="warning" title="School records could not be loaded">
+        {loadError}
+        <Button onClick={() => void refreshData()}>Try again</Button>
+      </Notice>
+    );
+  const recent = announcements.filter((item) => !item.isArchived).slice(0, 3);
   const s = snapshot.summary;
   const stats = [
     {
       label: "Announcements",
-      value: s?.announcements_count,
-      detail: "Seeded school announcements",
+      value: announcements.filter((item) => !item.isArchived).length,
+      detail: "Saved school announcements",
       Icon: FileText,
     },
     {
@@ -66,7 +86,7 @@ export default function Dashboard() {
         <span>
           <Users size={15} aria-hidden="true" />
           {s
-            ? `${s.parent_contacts} parent profiles · ${s.classrooms} classrooms`
+            ? `${parents.length} parent profiles · ${classrooms.filter((room) => !room.isArchived).length} active classrooms`
             : "School counts unavailable"}
         </span>
         <PreviewLabel>Backend demo summary</PreviewLabel>
@@ -109,9 +129,9 @@ export default function Dashboard() {
             </Link>
           }
         >
-          {s?.announcements.length ? (
+          {recent.length ? (
             <div className="journal-list">
-              {s.announcements.map((item, i) => (
+              {recent.map((item, i) => (
                 <Link
                   href="/history"
                   className="journal-row"
@@ -122,7 +142,15 @@ export default function Dashboard() {
                   </span>
                   <div>
                     <strong>{item.title}</strong>
-                    <p>{item.classroom}</p>
+                    <p>
+                      {item.classroomIds
+                        .map(
+                          (id) =>
+                            classrooms.find((room) => room.id === id)?.name ??
+                            "Archived classroom",
+                        )
+                        .join(", ")}
+                    </p>
                   </div>
                   <StatusBadge status={item.status} />
                   <ArrowRight size={16} aria-hidden="true" />
@@ -142,7 +170,9 @@ export default function Dashboard() {
         >
           <div className="language-breakdown">
             {(["en", "hi", "kn"] as Language[]).map((code) => {
-              const count = s?.language_preferences[code];
+              const count = parents.filter(
+                (parent) => parent.language === code,
+              ).length;
               return (
                 <div key={code}>
                   <div>
@@ -157,7 +187,7 @@ export default function Dashboard() {
                       style={{
                         width:
                           s && count !== undefined
-                            ? `${Math.min(100, (count / Math.max(1, s.parent_contacts)) * 100)}%`
+                            ? `${Math.min(100, (count / Math.max(1, parents.length)) * 100)}%`
                             : "0%",
                       }}
                     />

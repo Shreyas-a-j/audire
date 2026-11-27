@@ -1,4 +1,4 @@
-# AUDIRE architecture — Phases 1–2
+# AUDIRE architecture — Phases 1–3
 
 ## Runtime and boundaries
 
@@ -72,7 +72,7 @@ Derived records carry announcement revision numbers so later edits can preserve 
 
 ## Demo and future production boundary
 
-The only product API is a read-only aggregate demo summary with no parent contact details. There is no authentication, authorization, user CRUD, dictation capture, worker, scheduler, callback endpoint, AI service, speech file storage, or live telephony. Configuring optional credentials cannot activate live adapters. `DEMO_MODE=false` makes provider construction fail closed.
+In Phase 1 the only product API was a read-only aggregate demo summary with no parent contact details. There was no authentication, authorization, user CRUD, dictation capture, worker, scheduler, callback endpoint, AI service, speech file storage, or live telephony. Configuring optional credentials cannot activate live adapters. `DEMO_MODE=false` makes provider construction fail closed. Phase 3 adds scoped demonstration-session writes; production identity, AI and dispatch remain absent.
 
 Before real data or public deployment, add authenticated school-scoped access, real consent collection and revocation, verified-content dispatch gates, provider selection, idempotent callbacks, a durable job/outbox design, retention controls, backups, secret provisioning and operational monitoring. Make those choices in their requested phase. No claim of production readiness or regulatory certification is made by this foundation.
 
@@ -87,3 +87,21 @@ The complete application interface now lives in Next.js App Router routes under 
 Draft writing, manual review and demo approval are client-only interactions. Explicit actions persist to a versioned browser-storage key; no write request reaches FastAPI. All preview rosters, delivery examples and authored language examples are isolated from API data. Actual aggregate statistics continue to come from PostgreSQL through the existing API; unavailable values remain unavailable. Existing seeded database data is preserved.
 
 Read `DESIGN_SYSTEM.md` before changing interface structure, components, preview data, local persistence, or interaction conventions. It documents routes, token/component ownership, source labels, revision invalidation, keyboard patterns and remaining integration boundaries. The Phase 1 description above records the backend's implemented scope; Phase 2 adds the interface without implementing authentication, AI, dispatch, or roster write services.
+
+## Phase 3 persistent demonstration application
+
+Phase 3 supersedes the browser-only workflow boundary above. The visual design is retained, while classroom, parent, enrollment, draft, manual review, approval, history and delivery reads use PostgreSQL-backed APIs.
+
+Judges explicitly start a demonstration teacher session. An opaque random token is sent as an HttpOnly, SameSite=Lax cookie; only its hash and expiry are stored in PostgreSQL. This grants access only to the seeded demonstration school/teacher while demo mode is enabled. It is a separate access mechanism from future production authentication. Expiry and teacher activity are checked on new API requests; classroom and parent IDs are always resolved within the session school.
+
+The browser uses same-origin `/api/backend/*` Next.js route handlers. Those handlers forward to a fixed server-side `BACKEND_URL` plus `/api/v1/*`, forward only the demo cookie, preserve status/error/request-ID and Set-Cookie headers, reject cross-origin writes, and avoid caching. Browser clients never need Docker hostnames, a published backend port, or provider credentials. Workspace server layouts also validate the demo session. The legacy aggregate summary and operational endpoints remain available for diagnostics.
+
+A new reversible Alembic revision extends the original schema, preserving existing records. Classroom archive flags preserve enrollment/history instead of deleting records. Announcement priority, selection snapshots, manual review and approval metadata support the current revision; revision snapshots preserve previous content/evidence. The existing single classroom foreign key remains the primary classroom; validated UUID selection snapshots add multiple classrooms without destroying historical targeting. Every mutation validates selected IDs against the session school. Archival avoids dangling selection references.
+
+The lifecycle is `draft → processing → review_required → approved → dispatching → completed`, with failed/cancelled branches. Manual processing is synchronous: the service records the processing and review-required transitions in one transaction and supplies blank manual fields. There is no extraction engine or asynchronous worker in this phase. No dispatch endpoint is exposed, so approval stops before dispatching. Dispatching/completed remain explicit future lifecycle states and seeded historical completed records remain readable.
+
+Content, audience, priority or language edits require an expected revision. Editable approved records return to draft, increment revision, clear current approval and require a new manual review; historical snapshots remain. Completed records cannot be edited and can be duplicated into a fresh draft. Approval validates event/purpose, absolute date/time, location, critical numbers, teacher checks, revision and current eligible recipients on the server. The client does not authorize transitions by changing local state.
+
+Eligibility joins current active enrollments, active selected classrooms and contacts with granted consent. Unknown/revoked consent is excluded. Explicit recipient selection cannot bypass these predicates. Consent changes record evidence/time and audit information. Existing archived classroom assignments may be retained when editing a parent, but new assignments to archived classrooms are rejected. No new real calls or provider jobs are created.
+
+Local storage remains suitable only for display preferences and optional identifiers used to reopen a server record. Legacy Phase 2 browser approvals are never trusted as persistent approvals. CSV import, production identity, AI, audio generation, dispatch workers and telephony callbacks remain later work.

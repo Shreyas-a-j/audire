@@ -73,6 +73,8 @@ class Classroom(Entity, Base):
     teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
     name: Mapped[str] = mapped_column(String(80))
     academic_year: Mapped[str] = mapped_column(String(20))
+    room: Mapped[str] = mapped_column(String(80), default="", server_default="")
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     school: Mapped[School] = relationship(back_populates="classrooms")
     teacher: Mapped[Teacher] = relationship(back_populates="classrooms", foreign_keys=[teacher_id])
     enrollments: Mapped[list["Enrollment"]] = relationship(
@@ -111,6 +113,7 @@ class ParentContact(Entity, Base):
     school_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("schools.id"), index=True)
     name: Mapped[str] = mapped_column(String(120))
     contact_reference: Mapped[str] = mapped_column(String(80))
+    student_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     phone_e164: Mapped[str | None] = mapped_column(String(16))
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     preferred_language: Mapped[str] = mapped_column(String(10), default="en")
@@ -160,8 +163,13 @@ class Announcement(Entity, Base):
         ForeignKeyConstraint(
             ["classroom_id", "school_id"], ["classrooms.id", "classrooms.school_id"]
         ),
-        states("status", "draft awaiting_verification verified scheduled completed cancelled"),
+        states(
+            "status",
+            "draft processing review_required approved dispatching completed failed cancelled",
+        ),
         states("source_language", "en hi kn"),
+        states("priority", "standard important urgent"),
+        states("audience", "all selected"),
         CheckConstraint("revision >= 1", name="positive_revision"),
     )
     school_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("schools.id"), index=True)
@@ -174,6 +182,17 @@ class Announcement(Entity, Base):
     status: Mapped[str] = mapped_column(String(30), default="draft", index=True)
     revision: Mapped[int] = mapped_column(Integer, default=1)
     scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    priority: Mapped[str] = mapped_column(String(20), default="standard", server_default="standard")
+    audience: Mapped[str] = mapped_column(String(20), default="all", server_default="all")
+    classroom_ids: Mapped[list[str]] = mapped_column(
+        JSON, default=list, server_default=text("'[]'")
+    )
+    recipient_ids: Mapped[list[str]] = mapped_column(
+        JSON, default=list, server_default=text("'[]'")
+    )
+    manual_review: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     teacher: Mapped[Teacher] = relationship(
         back_populates="announcements", foreign_keys=[teacher_id]
     )
@@ -386,3 +405,29 @@ class AuditEvent(Entity, Base):
         JSON, default=dict, server_default=text("'{}'")
     )
     actor: Mapped[Teacher | None] = relationship(foreign_keys=[actor_teacher_id])
+
+
+class DemoSession(Entity, Base):
+    __tablename__ = "demo_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(["teacher_id", "school_id"], ["teachers.id", "teachers.school_id"]),
+    )
+    school_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("schools.id"), index=True)
+    teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class AnnouncementRevision(Entity, Base):
+    __tablename__ = "announcement_revisions"
+    __table_args__ = (
+        UniqueConstraint("announcement_id", "revision"),
+        ForeignKeyConstraint(
+            ["announcement_id", "school_id"], ["announcements.id", "announcements.school_id"]
+        ),
+        CheckConstraint("revision >= 1", name="positive_revision"),
+    )
+    school_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("schools.id"), index=True)
+    announcement_id: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSON)

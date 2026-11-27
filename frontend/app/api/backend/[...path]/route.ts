@@ -1,0 +1,98 @@
+import { NextRequest } from "next/server";
+import {
+  allowedApiPath,
+  sameOriginMutation,
+} from "../../../../lib/proxy-policy";
+export const dynamic = "force-dynamic";
+
+function failure(status: number, code: string, message: string) {
+  const requestId = crypto.randomUUID();
+  return Response.json(
+    { error: { code, message, details: null, request_id: requestId } },
+    {
+      status,
+      headers: { "Cache-Control": "no-store", "X-Request-ID": requestId },
+    },
+  );
+}
+async function proxy(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await context.params;
+  if (!allowedApiPath(path))
+    return failure(404, "http_404", "Unknown application API.");
+  if (
+    !sameOriginMutation(
+      request.method,
+      request.headers.get("origin"),
+      request.headers.get("host"),
+    )
+  ) {
+    return failure(
+      403,
+      "origin_rejected",
+      "Cross-origin writes are not permitted.",
+    );
+  }
+  const headers = new Headers({ Accept: "application/json" });
+  const token = request.cookies.get("audire_demo")?.value;
+  if (token) headers.set("Cookie", `audire_demo=${encodeURIComponent(token)}`);
+  let body: string | undefined;
+  if (!["GET", "HEAD"].includes(request.method)) {
+    if (
+      request.headers.get("content-length") &&
+      Number(request.headers.get("content-length")) > 1_000_000
+    )
+      return failure(413, "request_too_large", "Request is too large.");
+    body = await request.text();
+    if (new TextEncoder().encode(body).length > 1_000_000)
+      return failure(413, "request_too_large", "Request is too large.");
+    if (
+      body &&
+      !request.headers.get("content-type")?.startsWith("application/json")
+    )
+      return failure(415, "json_required", "Use a JSON request body.");
+    headers.set("Content-Type", "application/json");
+  }
+  try {
+    const base = process.env.BACKEND_URL ?? "http://localhost:8000";
+    const upstream = await fetch(
+      `${base}/api/v1/${path.join("/")}${request.nextUrl.search}`,
+      {
+        method: request.method,
+        headers,
+        body,
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      },
+    );
+    const responseHeaders = new Headers({
+      "Cache-Control": "private, no-store",
+    });
+    for (const name of ["content-type", "x-request-id"]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
+    for (const cookie of upstream.headers.getSetCookie())
+      responseHeaders.append("Set-Cookie", cookie);
+    return new Response(
+      upstream.status === 204 ? null : await upstream.text(),
+      { status: upstream.status, headers: responseHeaders },
+    );
+  } catch {
+    return failure(
+      502,
+      "backend_unavailable",
+      "The school service is unavailable. Your changes were not confirmed; please retry.",
+    );
+  }
+}
+export {
+  proxy as GET,
+  proxy as POST,
+  proxy as PATCH,
+  proxy as PUT,
+  proxy as DELETE,
+};

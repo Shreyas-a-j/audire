@@ -1,6 +1,256 @@
-# API contract — v0.1 / Phase 1
+# API contract — v0.2 / Phase 3
 
-The FastAPI service is available at `http://backend:8000` within the Compose application network. No backend host port is published. Next.js fetches its summary server-side. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) are available inside that network. All product endpoints are read-only and unauthenticated fictional demo operations.
+The FastAPI service is available at `http://backend:8000` inside the Compose application network. No backend host port is published. Next.js reaches it server-side through `BACKEND_URL`; browsers use the same-origin proxy at `/api/backend/*`. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) remain available inside that network.
+
+Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. There is no production authentication, AI extraction, translation, audio generation, dispatch worker or telephony endpoint. All demonstration contacts are fictional and have no dialable phone number.
+
+## Demonstration session
+
+The opaque session token is sent as an `HttpOnly`, `SameSite=Lax` cookie named `audire_demo`, valid for 8 hours. Only its SHA-256 hash and expiry are stored in `demo_sessions`. The token grants access to the seeded `AUDIRE-DEMO` school/teacher only while demo mode is enabled. This is deliberately separate from any future production identity provider.
+
+Every endpoint below except the operations and demo-summary routes requires a valid session. Missing, expired or inactive-teacher sessions return `401 demo_session_required`.
+
+### POST /api/v1/demo/session
+
+Creates a session and sets the cookie.
+
+```json
+{
+  "demo": true,
+  "teacher": {"id": "uuid", "name": "Demo Teacher Asha"},
+  "school": {"id": "uuid", "name": "Audire Demonstration School"},
+  "expiresAt": "2026-11-27T18:00:00+00:00"
+}
+```
+
+Returns 404 `demo_disabled` when demo mode is off and 503 `demo_not_initialized` when fixtures are absent.
+
+### GET /api/v1/demo/session
+
+Returns the same shape for the current valid cookie. Used by workspace server layouts before rendering.
+
+### DELETE /api/v1/demo/session
+
+Deletes the stored session row and expires the cookie. Returns 204.
+
+## Classrooms
+
+Classroom reads and writes are scoped to the session school and teacher. Archived classrooms remain readable and keep their enrollments and announcement history, but cannot be edited, newly selected for an announcement, or used for a new enrollment.
+
+### GET /api/v1/classrooms?search=&archived=
+
+`search` matches the classroom name; `archived` is an optional boolean. Returns an array ordered by name:
+
+```json
+[
+  {
+    "id": "uuid",
+    "name": "Grade 1 · A",
+    "academicYear": "2026-27",
+    "room": "Room 101",
+    "isArchived": false
+  }
+]
+```
+
+### POST /api/v1/classrooms
+
+Body: `{ "name": "Grade 4 · B", "academicYear": "2026-27", "room": "204" }`. Returns 201 with the classroom. `name` is 1–80 characters, `academicYear` 1–20, `room` 0–80. Duplicate `(school, name, academicYear)` returns 409 `conflict`.
+
+### PATCH /api/v1/classrooms/{id}
+
+Same body. Returns the updated classroom. Archived classrooms return 409 `classroom_archived`; another school/teacher's classroom returns 404 `not_found`.
+
+### POST /api/v1/classrooms/{id}/archive
+
+Marks the classroom archived. Idempotent. Returns the classroom.
+
+## Parents and enrollments
+
+Parent profiles are demonstration contacts with `phone: null` and a non-dialable `demo:` contact reference. A profile can have zero or more active classroom enrollments. Consent is `unknown`, `granted` or `revoked`; `granted` requires non-empty consent source, which is stored with a timestamp. Revocation records its own timestamp and cancels any `pending`/`queued` deliveries for that contact.
+
+### GET /api/v1/parents?search=&classroomId=&language=&consent=
+
+`search` matches parent or student name. Filters are optional. Returns an array ordered by name:
+
+```json
+[
+  {
+    "id": "uuid",
+    "name": "Fictional Parent 01",
+    "studentName": "Fictional Student 01",
+    "language": "en",
+    "consent": "granted",
+    "consentSource": "Fictional demonstration consent",
+    "classroomIds": ["uuid"],
+    "phone": null,
+    "contactReference": "demo:parent-001"
+  }
+]
+```
+
+### POST /api/v1/parents
+
+Body:
+
+```json
+{
+  "name": "Fictional Added Parent",
+  "studentName": "Fictional Added Student",
+  "language": "kn",
+  "consent": "granted",
+  "consentSource": "Fictional teacher-entered demonstration consent",
+  "classroomIds": ["uuid"]
+}
+```
+
+Returns 201 with the profile. `name`/`studentName` are 1–120 characters, `consentSource` 0–200, and up to 100 classroom IDs are accepted. `language` is `en`, `hi` or `kn`. Granting consent without a source returns 422 `consent_source_required`. Assigning a new enrollment to an archived classroom returns 422 `classroom_archived`; an existing archived enrollment may be retained when editing.
+
+### PATCH /api/v1/parents/{id}
+
+Same body. Replaces the active enrollment set, updates the student name on enrollments, records consent evidence changes, and returns the profile.
+
+## Announcements
+
+Announcement content, audience, priority and language are revisioned. Mutations that change any of those fields require the expected `revision`; a stale revision returns 409 `revision_conflict`. An edit increments the revision, snapshots the previous revision in `announcement_revisions`, returns the record to `draft`, clears the current manual review and approval, and requires a fresh process/review/approve cycle.
+
+### Wire shapes
+
+Draft body (create):
+
+```json
+{
+  "title": "Notebook reminder",
+  "text": "Bring a notebook on 30 November 2026 at 10 AM in Room 101.",
+  "classroomIds": ["uuid"],
+  "audience": "all",
+  "recipientIds": [],
+  "priority": "important",
+  "language": "en"
+}
+```
+
+- `title` 1–120 characters, `text` 1–5000.
+- `classroomIds` 1–100 active classrooms owned by the session teacher.
+- `audience` is `all` or `selected`; `recipientIds` applies only to `selected` and may contain up to 1000 IDs.
+- `priority` is `standard`, `important` or `urgent`.
+- `language` is `en`, `hi` or `kn`.
+
+Announcement response:
+
+```json
+{
+  "id": "uuid",
+  "title": "Notebook reminder",
+  "text": "Bring a notebook on 30 November 2026 at 10 AM in Room 101.",
+  "classroomIds": ["uuid"],
+  "audience": "all",
+  "recipientIds": [],
+  "priority": "important",
+  "language": "en",
+  "revision": 1,
+  "savedAt": "2026-11-27T12:00:00+00:00",
+  "status": "draft",
+  "isArchived": false,
+  "recipientCount": 10,
+  "review": null
+}
+```
+
+`recipientCount` is the current server-side eligible recipient count, not a client estimate.
+
+### Lifecycle
+
+```text
+draft → processing → review_required → approved → dispatching → completed
+             ↓              ↓              ↓            ↓
+           failed         failed        cancelled     failed
+             ↓              ↓
+        draft/cancelled  draft/cancelled
+```
+
+`completed` and `cancelled` are terminal. Invalid transitions return 409 `invalid_transition`. This phase exposes `draft → processing`, `review_required → approved`, `→ cancelled`, and content-edit return to `draft`. `failed`, `dispatching` and `completed` are reserved for later asynchronous processing/dispatch; no dispatch endpoint exists.
+
+### Routes
+
+| Method and path | Behaviour |
+| --- | --- |
+| `GET /api/v1/announcements?search=&archived=` | List the session teacher's announcements, newest first |
+| `POST /api/v1/announcements` | Create a draft; 201 |
+| `GET /api/v1/announcements/{id}` | Read one announcement |
+| `PATCH /api/v1/announcements/{id}` | Update draft/review_required/approved/failed content using `{...draft, revision}` |
+| `POST /api/v1/announcements/{id}/process` | `{revision}`; requires an eligible recipient; moves to `review_required` with blank manual fields |
+| `PUT /api/v1/announcements/{id}/review` | `{revision, review}`; saves partial manual verification while `review_required` |
+| `POST /api/v1/announcements/{id}/approve` | `{revision, review}`; validates and stores approval, moves to `approved` |
+| `POST /api/v1/announcements/{id}/duplicate` | Creates a fresh draft copy; 201 |
+| `POST /api/v1/announcements/{id}/archive` | Archives a `completed` announcement; 409 otherwise |
+| `POST /api/v1/announcements/{id}/cancel` | `{revision}`; moves a cancellable announcement to `cancelled` |
+
+Only active drafts, `review_required`, `approved` and `failed` records are editable. `processing`, `dispatching`, `completed`, `cancelled` and archived records are locked; completed records can be duplicated into a new draft.
+
+### Manual review and approval
+
+`review` is the temporary teacher-verification record used before AI extraction exists:
+
+```json
+{
+  "revision": 1,
+  "mode": "manual",
+  "event": "Notebook activity",
+  "date": "2026-11-30",
+  "time": "10:00",
+  "location": "Room 101",
+  "numbers": "30 November 2026 · 10 AM · 101",
+  "checks": {"details": true, "numbers": true, "audience": true, "language": true},
+  "approvedAt": null
+}
+```
+
+Saving a partial review does not require every field. Approval requires all of:
+
+- the review revision matches the current announcement revision;
+- status is `review_required` and the record is not archived;
+- `event`, `location` and `numbers` are non-empty;
+- `date` is a real `YYYY-MM-DD` calendar date and `time` is a valid `HH:MM`;
+- all four teacher checks are true;
+- at least one currently eligible recipient remains.
+
+Failures return 422 `approval_requirements` or 422 `no_eligible_recipients`. Approval writes one `announcement_verifications` row per field (`event`, `date`, `time`, `location`, `numbers`, `source_text`) for the current revision, stores `approved_at` and `verified_text`, and moves the record to `approved`. It creates no deliveries, calls or provider jobs.
+
+### Recipient eligibility
+
+A parent is eligible only when all of the following hold at read/process/approve time:
+
+- the parent belongs to the session school and is a demonstration contact;
+- `consent_status = 'granted'`;
+- the parent has an active enrollment in a selected classroom;
+- that classroom is active (not archived) and owned by the session teacher.
+
+`audience = 'all'` uses every eligible parent in the selected classrooms. `audience = 'selected'` intersects that set with `recipientIds`; a selection containing an ineligible parent returns 422 `ineligible_recipient`. Unknown and revoked consent are never eligible, and selecting them explicitly cannot bypass the predicate.
+
+## Deliveries
+
+### GET /api/v1/deliveries
+
+Returns stored delivery records for the session teacher's announcements. No live call is running and no dispatch route exists.
+
+```json
+[
+  {
+    "id": "uuid",
+    "parentId": "uuid",
+    "parentName": "Fictional Parent 01",
+    "language": "en",
+    "call": "answered",
+    "response": "acknowledged",
+    "attemptedAt": "2026-11-27T09:00:00+00:00",
+    "detail": "Stored demonstration delivery. No live call is running.",
+    "announcementTitle": "Parent meeting"
+  }
+]
+```
+
+`call` is `pending`, `dialling`, `answered`, `unanswered` or `failed`. `response` is `awaiting`, `acknowledged` or `callback_requested`. Call state and acknowledgement state remain independent; an answered call never implies acknowledgement.
 
 ## Operations
 
@@ -12,21 +262,19 @@ Liveness only; does not access PostgreSQL.
 {"status":"ok","service":"audire-backend"}
 ```
 
-Returns 200 while the HTTP service can respond. Does not establish database readiness.
-
 ### GET /readyz
 
 Executes a database query and compares `alembic_version` with the installed migration head. Success is HTTP 200:
 
 ```json
-{"status":"ready","database":"ok","migration":"0001_foundation"}
+{"status":"ready","database":"ok","migration":"0002_workflows"}
 ```
 
-Unreachable database or missing migration tables: 503 `database_unavailable`. A readable but outdated schema: 503 `schema_not_ready`. Readiness is independent of optional demo data and provider credentials.
+Unreachable database or missing migration tables: 503 `database_unavailable`. A readable but outdated schema: 503 `schema_not_ready`.
 
 ### GET /api/v1/demo/summary
 
-Returns 200 with an aggregate of the fictional `AUDIRE-DEMO` school:
+Read-only aggregate of the fictional `AUDIRE-DEMO` school used by the welcome page and dashboard diagnostics:
 
 ```json
 {
@@ -41,26 +289,32 @@ Returns 200 with an aggregate of the fictional `AUDIRE-DEMO` school:
   "acknowledged_deliveries": 10,
   "language_preferences": {"en": 10, "hi": 10, "kn": 10},
   "announcements": [
-    {"title": "Parent meeting", "classroom": "Grade 1 · A", "status": "completed"},
-    {"title": "Reading activity", "classroom": "Grade 2 · A", "status": "completed"},
-    {"title": "Sports activity", "classroom": "Grade 3 · A", "status": "completed"}
+    {"title": "Parent meeting", "classroom": "Grade 1 · A", "status": "completed"}
   ]
 }
 ```
 
-Announcement order is by creation timestamp then ID and is not a user-facing ordering guarantee; at most three are returned. Counts reflect current stored data. `answered_calls` counts attempts with an answer timestamp, including subsequently completed attempts; `acknowledged_deliveries` counts explicitly acknowledged deliveries. Future retries can make the call count exceed the delivery count.
+Counts reflect current stored data and include records created through the Phase 3 APIs. No parent names, phone numbers, student details, credentials or provider tokens are returned.
 
-No parent names, phone numbers, student details, credentials or provider tokens are returned. Demo mode disabled: 404 `demo_disabled`. Demo mode enabled but fixtures absent: 503 `demo_not_initialized`.
+## Same-origin browser proxy
+
+Browser clients call `/api/backend/<path>` on the Next.js origin. The route handler:
+
+- allows only `demo/session`, `classrooms`, `parents`, `announcements` and `deliveries` paths with safe segments;
+- forwards only the `audire_demo` cookie to `${BACKEND_URL}/api/v1/<path>`;
+- requires the request `Origin` host to match `Host` for non-GET/HEAD mutations (requests without an `Origin`, such as CLI probes, are allowed);
+- accepts JSON bodies up to 1 MB, rejects other content types, disables redirects and caching, and uses a 15-second timeout;
+- preserves upstream status, JSON body, `X-Request-ID` and `Set-Cookie`, and returns a sanitized 502 `backend_unavailable` on connection failure.
 
 ## Errors and correlation
 
-Every response has a generated `X-Request-ID`. Errors use a stable JSON envelope:
+Every response has an `X-Request-ID`. Errors use the stable envelope:
 
 ```json
 {
   "error": {
-    "code": "demo_not_initialized",
-    "message": "Demo data has not been initialized.",
+    "code": "invalid_transition",
+    "message": "Cannot transition from approved to processing.",
     "details": null,
     "request_id": "generated-uuid"
   }
@@ -69,17 +323,29 @@ Every response has a generated `X-Request-ID`. Errors use a stable JSON envelope
 
 | HTTP | Code | Meaning |
 | --- | --- | --- |
+| 401 | `demo_session_required` | Missing, expired or invalid demonstration session |
+| 404 | `not_found` | Record absent or outside the session school/teacher |
+| 404 | `demo_disabled` | Demonstration access disabled |
+| 404 | `demo_not_initialized` | Demonstration fixtures absent |
 | 404 | `http_404` | Unknown route |
 | 405 | `http_405` | Unsupported HTTP method |
-| 422 | `validation_error` | Invalid path/query/body input |
+| 409 | `invalid_transition` | Status does not permit the requested transition or edit |
+| 409 | `revision_conflict` | Expected announcement revision is stale |
+| 409 | `conflict` | Unique record conflict or invalid reference |
+| 409 | `classroom_archived` | Archived classroom cannot be edited |
+| 409 | `announcement_archived` | Archived announcement cannot be processed |
+| 422 | `validation_error` | Invalid body/query input; sanitized field details |
+| 422 | `consent_source_required` | Granted consent lacks recorded evidence |
+| 422 | `ineligible_recipient` | Explicit recipient is not currently eligible |
+| 422 | `approval_requirements` | Approval fields, checks or date/time are incomplete |
+| 422 | `no_eligible_recipients` | No consenting, actively enrolled recipients remain |
+| 422 | `classroom_archived` | New enrollment/announcement targets an archived classroom |
 | 500 | `internal_error` | Unexpected server failure |
 | 503 | `database_unavailable` | Database operation unavailable |
 | 503 | `schema_not_ready` | Installed migration head differs from database |
-| 404 | `demo_disabled` | Demo endpoint disabled |
-| 503 | `demo_not_initialized` | Demo fixtures not present |
 
-Validation `details` is an array of `{ "location": ["query", "field"], "message": "...", "type": "..." }`; raw submitted input is omitted. Other errors currently use `null`. Internal exception strings and connection credentials are omitted. Provider interfaces can raise `provider_unavailable` (503) or `demo_target_required` (400) when later services call them; no provider execution endpoint exists in this phase.
+Validation `details` is an array of `{ "location": [...], "message": "...", "type": "..." }`; raw submitted input is omitted. Internal exception strings and connection credentials are omitted.
 
 ## Reserved for later phases
 
-Teacher authentication, classroom/contact CRUD, dictation intake, extraction, verification updates, translation, dispatch, provider callbacks and parent response handling have **no routes in Phase 1**. Future routes should use `/api/v1`, the same error envelope, explicit response schemas, school-scoped authorization and idempotency where writes can be retried.
+Production identity and authorization, AI extraction, translation/back-translation, speech generation, dispatch queues and workers, telephony, provider callbacks, retries, parent-response ingestion and production operations have no routes in Phase 3. No endpoint schedules or places a call.

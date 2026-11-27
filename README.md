@@ -1,6 +1,6 @@
 # AUDIRE
 
-Voice-first school-to-parent communication for Indian schools. **Phases 1–2 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
+Voice-first school-to-parent communication for Indian schools. **Phases 1–3 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
 
 ## Start
 
@@ -29,13 +29,13 @@ docker compose logs backend
 
 The backend waits for PostgreSQL, takes a startup advisory lock, applies Alembic migrations, and transactionally seeds demonstration data before serving. Startup errors stop the process; readiness checks the database and schema revision.
 
-## Phase 2 interface
+## Persistent demonstration application
 
 Enter the teacher demo from the welcome page. All main screens are available through desktop or mobile navigation: Overview, Announcement studio, Verification, Classrooms, Parents, History, Delivery tracker, and Settings.
 
 Try the judge’s sample in the studio, process it, confirm the review checks, and save a demo approval. A custom announcement opens manual review fields: AI extraction and translation are pending. Use the installed Wispr Flow app to dictate into the normal text field; AUDIRE does not record audio or use a Wispr API.
 
-Drafts, review copies and preferences can be saved **only on this browser**. They are not written to PostgreSQL or delivered to parents. Local roster/delivery examples are labelled and isolated; dashboard statistics and service status use the existing backend. Pending integrations have explicit disabled controls. See [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) for routes, components and interaction boundaries.
+Start the password-free demonstration teacher session from the welcome screen. Classrooms, parent profiles, enrollments, announcement drafts and manual approvals are stored in PostgreSQL and survive refreshes/restarts. Display preferences remain browser-only. Unknown or revoked consent is excluded from eligible recipients. Approval does not place calls. Available roster/history/delivery records come from the backend; external providers remain disconnected. See [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) for routes, components and interaction boundaries.
 
 ## What is included
 
@@ -106,4 +106,4 @@ scripts/           Test, smoke and persistence utilities
 
 Read [ARCHITECTURE](docs/ARCHITECTURE.md), [API_CONTRACT](docs/API_CONTRACT.md), [PROGRESS](docs/PROGRESS.md), and [AGENTS](AGENTS.md) before extending the foundation.
 
-Persistent announcement editing/verification services, authentication, real translation/audio generation, telephony, queues and webhooks belong to later phases. The Phase 2 frontend provides local demonstrations of those workflows; all server-side writes and live integrations remain pending. This stack uses local development credentials and serves a fictional read-only demo; production deployment and real parent data require those later controls.
+Production authentication, AI extraction, real translation/audio generation, telephony, queues and webhooks belong to later phases. Phase 3 supports persistent demonstration-school management and manual approval, while all real dispatch remains disabled. This stack uses local development credentials and serves a fictional demonstration application with scoped writes; production deployment and real parent data require those later controls.

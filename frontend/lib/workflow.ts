@@ -280,3 +280,47 @@ export function restoreWorkspace(raw: string | null): Workspace {
       : null,
   };
 }
+
+/** Current server rosters, not the retired Phase 2 fixture directory, determine eligibility. */
+export function eligibleRecipients(
+  draft: Draft,
+  parents: import("./api-types").ApiParent[],
+  classrooms: import("./api-types").ApiClassroom[],
+) {
+  const active = new Set(
+    classrooms.filter((room) => !room.isArchived).map((room) => room.id),
+  );
+  return parents.filter(
+    (parent) =>
+      parent.consent === "granted" &&
+      parent.classroomIds.some(
+        (id) => active.has(id) && draft.classroomIds.includes(id),
+      ) &&
+      (draft.audience === "all" || draft.recipientIds.includes(parent.id)),
+  );
+}
+export function validatePersistentDraft(
+  draft: Draft,
+  parents: import("./api-types").ApiParent[],
+  classrooms: import("./api-types").ApiClassroom[],
+): string[] {
+  const errors: string[] = [];
+  if (!draft.title.trim()) errors.push("Add an announcement title.");
+  if (!draft.text.trim()) errors.push("Write or dictate your announcement.");
+  if (draft.title.length > 120)
+    errors.push("Keep the title within 120 characters.");
+  if (draft.text.length > MAX_CHARACTERS)
+    errors.push("Keep the announcement within 5,000 characters.");
+  if (!draft.classroomIds.length) errors.push("Select at least one classroom.");
+  if (
+    draft.classroomIds.some(
+      (id) => !classrooms.some((room) => room.id === id && !room.isArchived),
+    )
+  )
+    errors.push(
+      "Choose active classrooms. An archived classroom cannot receive new announcements.",
+    );
+  if (!eligibleRecipients(draft, parents, classrooms).length)
+    errors.push("Select at least one enrolled parent with granted consent.");
+  return errors;
+}
