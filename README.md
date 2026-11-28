@@ -142,7 +142,7 @@ The password-free teacher session is a shared fictional workspace, not productio
 
 The local parser has limited English coverage. Its development evaluation matched 63/66 labelled fields across 25 notices, with three retained misses; this is not unrestricted NLP accuracy. Exact sample translations and mechanical speech require human review. Arbitrary keyless notices need manual language preparation, and stored speech for simulated delivery requires bundled exact-match or configured provider audio. Browser Hindi/Kannada voices are not guaranteed. Production identity, retention, backups/restore, rate limits, monitoring, load testing and verified live onboarding remain unfinished. See [QA findings](docs/QA_REPORT.md).
 
-Historical provider keys remain recoverable in Git history; the owner confirmed revocation during Phase 8. Current tracked examples are blank. Never reuse historical values. No project-wide license has been selected; this release does not change that decision. [Third-party licensing inventory](docs/THIRD_PARTY_NOTICES.md) records dependency and bundled-asset terms.
+The owner confirmed revocation of previously committed provider keys during Phase 8. After GitHub rejected the release push, those values were removed from all unpublished history; current tracked examples are blank. Old local reflogs/unreachable objects may retain the revoked values and must not be republished. No project-wide license has been selected; this release does not change that decision. [Third-party licensing inventory](docs/THIRD_PARTY_NOTICES.md) records dependency and bundled-asset terms.
 
 ## Future scope and submission
 

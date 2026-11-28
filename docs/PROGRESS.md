@@ -1,5 +1,9 @@
 # AUDIRE implementation progress
 
+## Post-release push-protection correction
+
+The owner's push was rejected by GitHub for a revoked key in an earlier unpublished commit. Removed both Gemini/Sarvam credential values from the unpublished history and updated local Phase 6–9/main branch refs while preserving published history, authors/timestamps/messages and merge topology. The final release tree was verified identical before documentation updates, and every outgoing blob was checked against both exact former values without printing them. Main still descends from origin/main, permitting normal `git push origin main`; no bypass, force push or remote write was performed. Old local reflogs/unreachable objects may retain revoked material; do not republish old SHAs. Earlier audit commit IDs refer to the pre-remediation history. Application source and test assertions are unchanged. Verification: repository guard found no current or reachable historical credential values; 35 frontend tests passed, zero failures; diff whitespace and origin/main ancestry checks passed.
+
 ## Phase 9 — final release engineering and submission validation
 
 Completed locally on **28 November 2026**. No new product feature, migration, live activation or license change. README rewritten for judges with the required tagline, clone/start instructions, workflow, external Wispr role, capability/provenance table, real screenshots, architecture/stack, optional settings, privacy and limitations. Added DEMO_GUIDE.md with exact keyless sample, alternate outcomes and narration script (no recorded video), RELEASE_NOTES.md, SUBMISSION_CHECKLIST.md, third-party notices and installed dependency license inventory.

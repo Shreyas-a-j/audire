@@ -1,3 +1,9 @@
+## Push-protection remediation — latest addendum
+
+After the Phase 9 merge, GitHub rejected the owner's push because a revoked credential remained in unpublished commit history. Both Gemini and Sarvam values were removed from credential-bearing unpublished commits and all descendants/local phase branches were updated, preserving original authors, timestamps, messages, merge topology and all published commits. No GitHub bypass, force push, remote mutation or history fabrication was performed.
+
+Verification before moving refs: both exact former values were absent from **every outgoing blob**, the final release tree was byte-for-byte identical to the tested tree, and origin/main was unchanged and remains an ancestor of local main. The repository credential guard now reports no historical credential-bearing example in reachable main history. Documentation was then updated to record remediation. Runtime source was unchanged, so prior build/browser evidence still applies. Old SHA references in the dated audit ledger below describe the pre-remediation history; local reflogs/unreachable objects can retain the old objects but are not part of a normal branch push. Do not push old SHAs or restore those values.
+
 # Phase 8 — independent QA and security review
 
 Audit date: **28 November 2026**. Baseline: `9fcf051`. Scope: local fictional demonstration, feature frozen. Results below come from commands executed during this audit, rather than inherited progress claims. No live provider or real telephone destination was used.
