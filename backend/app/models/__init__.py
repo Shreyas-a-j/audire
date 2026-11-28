@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
@@ -251,6 +252,21 @@ class Translation(Entity, Base):
         ForeignKeyConstraint(
             ["announcement_id", "school_id"], ["announcements.id", "announcements.school_id"]
         ),
+        ForeignKeyConstraint(
+            ["reviewed_by_id", "school_id"],
+            ["teachers.id", "teachers.school_id"],
+            name="fk_translation_reviewer_school",
+        ),
+        CheckConstraint("content_version >= 1", name="translation_content_version"),
+        CheckConstraint(
+            "reviewed_at IS NULL OR reviewed_by_id IS NOT NULL", name="translation_review_evidence"
+        ),
+        CheckConstraint(
+            "approved_at IS NULL OR reviewed_at IS NOT NULL", name="translation_approval_evidence"
+        ),
+        CheckConstraint(
+            "audio_duration IS NULL OR audio_duration > 0", name="translation_audio_duration"
+        ),
         states("language", "en hi kn"),
         states("status", "pending ready failed"),
         CheckConstraint("revision >= 1", name="positive_revision"),
@@ -264,6 +280,18 @@ class Translation(Entity, Base):
     audio_uri: Mapped[str | None] = mapped_column(Text)
     provider: Mapped[str] = mapped_column(String(80), default="demo")
     status: Mapped[str] = mapped_column(String(20), default="pending")
+    content_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    back_translated_text: Mapped[str | None] = mapped_column(Text)
+    back_translation_provider: Mapped[str | None] = mapped_column(String(80))
+    verification_data: Mapped[list[dict] | None] = mapped_column(JSON)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviewed_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    audio_provider: Mapped[str | None] = mapped_column(String(80))
+    audio_cache_key: Mapped[str | None] = mapped_column(String(64))
+    audio_settings: Mapped[dict | None] = mapped_column(JSON)
+    audio_duration: Mapped[float | None] = mapped_column(Float)
+    preparation_error: Mapped[str | None] = mapped_column(Text)
     announcement: Mapped[Announcement] = relationship(
         back_populates="translations", foreign_keys=[announcement_id]
     )

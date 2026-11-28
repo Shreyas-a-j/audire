@@ -1,5 +1,61 @@
 # AUDIRE implementation progress
 
+## Phase 5 — multilingual preparation and audio generation
+
+Implemented on 28 November 2026. Existing styling, demonstration access, CRUD, extraction, consent rules, revision evidence, transport/acknowledgement separation and keyless Docker startup are retained. No telephony was enabled.
+
+### Completed capabilities
+
+- English (`en`), Hindi (`hi`) and Kannada (`kn`) throughout database/API/frontend, with BCP-47 mapping confined to Sarvam/browser adapters. Existing unique announcement/revision/language records deduplicate preparation across recipients.
+- Optional Sarvam translation (`sarvam-translate:v1`, formal) and actual back-translation, with typed response validation. A single explicit per-language request replaces repeated per-parent work. No parent roster, contact identifiers or phone fields are sent to providers.
+- Keyless exact-match catalogue containing the fully dated judge’s sample and three original historical notices. Authored translations and sample reference text are labelled predefined, never dynamically generated. Arbitrary text remains missing until entered manually or returned by a configured live provider.
+- Editable manual translations, content-version conflict rejection, explicit teacher language review and fresh required-language checks at final announcement approval. Missing/unreviewed required text or unresolved supported critical mismatches block approval. Successful final approval timestamps each required language version. Approved content is locked; source edits create a new revision and retain previous language/audio evidence.
+- Independent deterministic numerical comparison of translation and available back-translation: Unicode digits, supported English/Hindi/Kannada month names and dates, explicit clock values/local morning/evening markers, INR amounts and other numbers. Expected/actual differences are visible. Semantic coverage and unavailable live back-translation are warnings requiring teacher review, not fabricated verification scores.
+- Optional Sarvam speech through its current documented REST request, with configurable supported model/speaker (default `bulbul:v3`/`shubh`), WAV validation/combination, measured duration, persistent local storage and cache keys incorporating source/revision/language/text/provider settings. Repeated preparation reuses cached files; changed source or translation invalidates current access and review.
+- **Twelve playable CC0 WAVs across four predefined notice sets**, synthesized offline with eSpeak NG 1.52.0. Provenance/licensing and a reproducible authoring script are bundled; runtime startup does not install or invoke a synthesizer. Historical fixture matches provide read-only audio without rewriting stored notices/provider provenance.
+- Language selector, original/translated text, edits, authored/live back-translation labels, critical-value disclosure, native audio controls/duration, actual provider status, preparation/regeneration controls and final teacher approval. History offers read-only languages/audio for completed seed records. Compatible browser speech has explicit Listen/Stop controls and does not substitute an unrelated voice or masquerade as Sarvam audio.
+- Bounded provider input/response sizes, six-second HTTP timeouts, one automatic 250ms-delayed retry only on transient 429/502/503/504 rejection, graceful preserved-state errors and explicit retry/manual alternatives. Proxy/client deadlines accommodate bounded translation/back-translation work. No key reaches the browser.
+- Reversible migration `0004_languages`; new translation review/approval/back-translation/audio evidence, content version and reviewer tenant constraints. Named `audio_data` volume with unprivileged ownership. Authenticated, revision/version-checked media access and byte/Range-safe Next.js proxying preserve native playback and seeking.
+
+### Actual verification results
+
+| Check | Executed command | Actual result |
+| --- | --- | --- |
+| Backend/integration/migrations | `./scripts/test.sh` | **91 tests passed in 10.95s**; no warnings, no migration drift, full downgrade/upgrade, Ruff lint/format passed |
+| Frontend dependencies | `npm ci --prefix frontend` | Passed |
+| Frontend behaviour | `npm run test --prefix frontend` | **25 tests passed**, zero failures, including required-language readiness and compatible-voice selection |
+| Type checking | `npm run typecheck --prefix frontend` | Passed |
+| Production build | `npm run build --prefix frontend` | Passed; all existing workspace routes and API proxy built |
+| Compose/default startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env` or keys; default frontend port 3000; backend/frontend/PostgreSQL healthy at migration `0004_languages` |
+| HTTP/route/audio smoke | `./scripts/smoke.sh` | Passed: existing session/CRUD reads, all workspace routes, health/readiness, historical language reads, ranged WAV/206 playback through the binary proxy and NULL demo phones |
+| Persistent database/audio storage | `./scripts/check_persistence.sh` | Passed: independent database and WAV-volume markers survived full container recreation; markers removed afterward; source/extraction/translated text/checks/language reviews/final approval remained identical; three judge-sample audio streams served after recreation; smoke rerun passed |
+| Actual browser workflow | Welcome → judge’s sample → Grade 1 recipients → process → review English/Hindi/Kannada → approve | Passed: actual Hindi (17.636s), Kannada (22.642s) and English (17.202s) WAVs decoded and playback advanced, with no media errors; Space activated native playback |
+| Browser mismatch correction | Change Kannada room 101 to 102, save, then correct and confirm | Passed: critical mismatch displayed, obsolete audio removed, language confirmation blocked while the saved mismatch remained; corrected text restored sample availability and allowed review/final approval |
+| Responsive/console browser checks | Desktop and narrow viewport DOM measurements | Client/scroll widths matched at **1650px** and observed **383px** respectively; zero controls overflowed the narrow main viewport; no console errors/warnings |
+| Tooling/hygiene | `git diff --check`; shell syntax checks; Python script compilation | Passed |
+
+Initial inherited approval tests failed because they lacked the newly required language reviews. Explicit authored test-only manual translations were added to those workflows; application fallback data was not loosened. All final suites passed. The HTTP adapter, schema rejection, transient retry, authentication/failure preservation, back-translation failure, invalid audio handling, valid multi-clip WAV merging, stale edits, authenticated audio, source invalidation and cache reuse/settings changes are covered without making live provider calls.
+
+### Architectural decisions and known limitations
+
+- Translation records remain unique per announcement revision/language; a separate content version protects manual edits. Reviews apply to saved current text, and server checks remain authoritative over browser readiness. Optional languages are available for inspection but only current required languages receive final approval.
+- Preparation is synchronous. Durable jobs, queued retries/backoff, provider rate limiting, distributed file storage, audio garbage collection and production operational monitoring remain future work. Historical audio is retained deliberately; database and audio volume backups should be coordinated.
+- Live Sarvam calls were **not exercised** because no credentials were configured. Official documentation was checked, request shapes and responses were mocked, and actual keyless playback/storage/proxy behaviour was exercised on Docker. Credential presence means configured, not verified connectivity.
+- Bundled speech is mechanical eSpeak NG output, not native-speaker recordings or Sarvam output. It is licensed CC0 and labelled accordingly. No independent fluent-speaker translation/pronunciation assessment or semantic accuracy metric is claimed.
+- Exact predefined samples alone receive authored fallback text/audio. Arbitrary notices require manual translation without a live provider. Live translation accepts at most 2,000 characters, live speech at most 2,500; manual text accepts 5,000. Longer live notices need manual preparation rather than unsafe arbitrary splitting.
+- Deterministic checks are format-limited, not semantic certification. Spelled-out numbers, ambiguous numeric dates, unsupported date/time spacing/idioms, negation, context and meaning require teacher review. Calendar/relative-date authority remains the Phase 4 creation-time verifier. The historical short seed notices lack some absolute information and remain read-only; the fully dated judge’s sample is the complete approval demonstration.
+- Missing live back-translation warns and requires human review; supported numerical mismatches fail and cannot be bypassed by confirming a checkbox. Browser voices are not guaranteed: the actual test browser exposed no compatible English/Hindi/Kannada voices, correctly showing the unavailable branch while bundled audio played. The available-voice matching branch is unit tested; real browser speech output with installed compatible voices was not exercised.
+- Browser verification demonstrates decoding/playback and form behaviour, not complete listening/comprehension, full assistive-technology certification or cross-browser coverage. No microphone capture or unsupported Wispr Flow API was added.
+- Historical Phase 3/4 approvals are preserved. A new approval request now requires current language reviews, including for legacy unapproved records; the UI can prepare missing versions. Existing completed records cannot be edited, regenerated or silently reapproved.
+- No known Phase 5 runtime blocker remains. Production identity, CSV import, live telephony, dispatch/outbox, callbacks/call retries and parent response ingestion remain unfinished. Fictional browser/persistence probe records remain in the demo database with NULL phone numbers.
+
+### Changed areas and next-phase recommendations
+
+Changed areas include language provider/catalogue/verification/audio modules, language repository/service and routes/schemas, translation model/migration, optional Sarvam configuration, Docker audio storage, binary proxy, language/history/approval UI, voice/readiness helpers, twelve licensed WAV assets, generation/persistence/smoke scripts, backend/frontend regression tests and project documentation. Git records the exact file manifest.
+
+For Phase 6, define revision-pinned dispatch/outbox jobs and explicit activation/consent gates before any delivery adapter. Expand independently authored multilingual verification fixtures and perform a live Sarvam contract/audio-quality check using intentionally supplied credentials. Keep production identity separate from demo access and preserve the distinction between call answer and explicit acknowledgement.
+
+
 ## Phase 4 — intelligent extraction and verification
 
 Implemented on 28 November 2026. Existing teacher/roster/draft/history/delivery workflows and the paper-like interface are preserved. Dispatch remains disabled.

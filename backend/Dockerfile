@@ -4,7 +4,9 @@ WORKDIR /workspace/backend
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ .
-RUN useradd --uid 10001 --create-home audire
+RUN useradd --uid 10001 --create-home audire \
+    && mkdir -p /var/lib/audire/audio \
+    && chown -R audire:audire /var/lib/audire
 
 FROM base AS test
 COPY backend/requirements-dev.txt .

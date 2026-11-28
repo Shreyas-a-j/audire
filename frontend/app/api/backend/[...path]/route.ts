@@ -39,6 +39,8 @@ async function proxy(
   const headers = new Headers({ Accept: "application/json" });
   const token = request.cookies.get("audire_demo")?.value;
   if (token) headers.set("Cookie", `audire_demo=${encodeURIComponent(token)}`);
+  const range = request.headers.get("range");
+  if (range && path.at(-1) === "audio") headers.set("Range", range);
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
     if (
@@ -66,20 +68,20 @@ async function proxy(
         body,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(45000),
       },
     );
     const responseHeaders = new Headers({
       "Cache-Control": "private, no-store",
     });
-    for (const name of ["content-type", "x-request-id"]) {
+    for (const name of ["content-type", "x-request-id", "content-length", "content-range", "accept-ranges"]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
     for (const cookie of upstream.headers.getSetCookie())
       responseHeaders.append("Set-Cookie", cookie);
     return new Response(
-      upstream.status === 204 ? null : await upstream.text(),
+      upstream.status === 204 ? null : await upstream.arrayBuffer(),
       { status: upstream.status, headers: responseHeaders },
     );
   } catch {

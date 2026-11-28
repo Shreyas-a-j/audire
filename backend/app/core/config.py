@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     extraction_provider: str = "local"
     gemini_api_key: SecretStr | None = None
     gemini_model: str = "gemini-2.5-flash"
+    sarvam_api_key: SecretStr | None = None
+    sarvam_timeout_seconds: int = Field(default=6, ge=1, le=8)
+    sarvam_speech_model: str = "bulbul:v3"
+    sarvam_speaker: str = "shubh"
+    audio_storage_path: str = "/var/lib/audire/audio"
     ai_api_key: SecretStr | None = None
     translation_api_key: SecretStr | None = None
     speech_api_key: SecretStr | None = None

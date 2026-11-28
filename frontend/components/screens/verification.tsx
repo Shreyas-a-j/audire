@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCheck, ClipboardCheck, Save } from "lucide-react";
 import { useWorkspace } from "../workspace-provider";
 import {
@@ -11,21 +11,15 @@ import {
   PageHeading,
   PageSkeleton,
   Panel,
-  PreviewLabel,
 } from "../ui/primitives";
-import {
-  AudioPreview,
-  EventInformation,
-  OriginalAnnouncement,
-  TranslationComparison,
-} from "../verification-parts";
+import { EventInformation, OriginalAnnouncement } from "../verification-parts";
 import {
   absoluteEventTime,
   eligibleRecipients,
   validatePersistentDraft,
 } from "../../lib/workflow";
-import { languages } from "../../lib/demo-data";
-import type { Language, Review } from "../../lib/types";
+import LanguagePreparationPanel from "../language-preparation";
+import type { Review } from "../../lib/types";
 export default function Verification({ initialId }: { initialId?: string }) {
   const {
     workspace,
@@ -40,8 +34,17 @@ export default function Verification({ initialId }: { initialId?: string }) {
     approveReview,
     saveReview,
   } = useWorkspace();
-  const [language, setLanguage] = useState<Language>("hi"),
-    [confirmation, setConfirmation] = useState(false);
+  const [confirmation, setConfirmation] = useState(false);
+  const [languageReadiness, setLanguageReadiness] = useState<{
+    key: string;
+    ready: boolean;
+  } | null>(null);
+  const readinessKey = `${activeAnnouncement?.id}:${activeAnnouncement?.revision}`;
+  const handleLanguageReadiness = useCallback(
+    (value: boolean) =>
+      setLanguageReadiness({ key: readinessKey, ready: value }),
+    [readinessKey],
+  );
   const requested = useRef<string | null>(null);
   const [openingError, setOpeningError] = useState<string | null>(null);
   useEffect(() => {
@@ -77,6 +80,32 @@ export default function Verification({ initialId }: { initialId?: string }) {
           description="Your saved announcements remain in the database."
         />
         <Notice variant="warning">{loadError}</Notice>
+      </>
+    );
+  if (
+    activeAnnouncement &&
+    !review &&
+    ["completed", "approved"].includes(activeAnnouncement.status)
+  )
+    return (
+      <>
+        <PageHeading
+          eyebrow="Historical announcement"
+          title={draft.title}
+          description={`Stored revision ${draft.revision} · read-only language and audio evidence`}
+        />
+        <Notice>
+          Historical records are preserved. Duplicate the announcement to create
+          an editable draft; new approval requires the current source and
+          language safeguards.
+        </Notice>
+        <OriginalAnnouncement text={draft.text} language={draft.language} />
+        <LanguagePreparationPanel
+          id={activeAnnouncement.id}
+          revision={draft.revision}
+          locked
+          onReadinessChange={handleLanguageReadiness}
+        />
       </>
     );
   if (!review || review.revision !== draft.revision || !activeAnnouncement)
@@ -120,6 +149,8 @@ export default function Verification({ initialId }: { initialId?: string }) {
     !!absoluteEventTime(review.date, review.time) &&
     Object.values(review.checks).every(Boolean) &&
     !locked &&
+    languageReadiness?.key === readinessKey &&
+    languageReadiness.ready &&
     !activeAnnouncement.processingData?.checks.some(
       (check) => check.status === "failed",
     );
@@ -145,9 +176,10 @@ export default function Verification({ initialId }: { initialId?: string }) {
     },
     {
       key: "language",
-      label: "I understand translation and audio generation are still pending.",
+      label:
+        "I have reviewed every required language and listened to available audio.",
       detail:
-        "Approval stores manual verification only. No call will be dispatched in this phase.",
+        "Language reviews, warnings and available audio must be inspected. No call will be dispatched.",
     },
   ];
   return (
@@ -184,7 +216,7 @@ export default function Verification({ initialId }: { initialId?: string }) {
       >
         {approved
           ? "The current revision and teacher verification are stored in the school database. Editing the announcement requires renewed approval."
-          : "Inspect the extraction, correct unknown or incorrect fields, then save verification to rerun source checks. Translation and audio remain disconnected."}
+          : "Inspect the extraction, correct unknown or incorrect fields, then save verification to rerun source checks. Prepare and review the required language versions and listen to available audio."}
       </Notice>
       {activeAnnouncement.processingData && (
         <Panel
@@ -213,7 +245,10 @@ export default function Verification({ initialId }: { initialId?: string }) {
               "None detected"}
           </p>
           {!!activeAnnouncement.processingData.extracted.ambiguous.length && (
-            <Notice variant="warning" title="Extraction review notes · provider reported">
+            <Notice
+              variant="warning"
+              title="Extraction review notes · provider reported"
+            >
               {activeAnnouncement.processingData.extracted.ambiguous.join(" ")}
             </Notice>
           )}
@@ -234,36 +269,12 @@ export default function Verification({ initialId }: { initialId?: string }) {
             <EventInformation review={review} onChange={updateReview} />
           </fieldset>
           <OriginalAnnouncement text={draft.text} language={draft.language} />
-          <Panel
-            title="Language review"
-            description="Translation and speech services will be connected in a later phase."
-            action={<PreviewLabel>Pending integration</PreviewLabel>}
-          >
-            <div
-              className="language-tabs"
-              role="group"
-              aria-label="Preview language"
-            >
-              {(["en", "hi", "kn"] as Language[]).map((code) => (
-                <Button
-                  key={code}
-                  variant={language === code ? "primary" : "ghost"}
-                  lang={code}
-                  aria-pressed={language === code}
-                  onClick={() => setLanguage(code)}
-                >
-                  {languages[code].native}
-                </Button>
-              ))}
-            </div>
-            <TranslationComparison
-              language={languages[language].name}
-              languageCode={language}
-              text={language === draft.language ? draft.text : undefined}
-              isOriginal={language === draft.language}
-            />
-            <AudioPreview />
-          </Panel>
+          <LanguagePreparationPanel
+            id={activeAnnouncement.id}
+            revision={draft.revision}
+            locked={approved || locked || busy}
+            onReadinessChange={handleLanguageReadiness}
+          />
         </div>
         <aside className="approval-panel">
           <div className="panel-heading">
@@ -318,7 +329,7 @@ export default function Verification({ initialId }: { initialId?: string }) {
             {approved
               ? "The school database has the approved revision."
               : !eligible
-                ? "Complete valid event details, all four checks and an eligible audience. Save verification to rerun any failed source checks."
+                ? "Complete event details, all four checks, required language reviews and an eligible audience. Save corrections to rerun failed checks."
                 : "Approval is stored in the database. It does not schedule calls."}
           </p>
           <Button

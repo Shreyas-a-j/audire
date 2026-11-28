@@ -20,7 +20,7 @@ export async function apiRequest<T>(
       credentials: "same-origin",
       cache: "no-store",
       headers: { "Content-Type": "application/json", ...init.headers },
-      signal: init.signal ?? AbortSignal.timeout(15000),
+      signal: init.signal ?? AbortSignal.timeout(50000),
     });
   } catch {
     throw new ApiError(

@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 python3 - <<'PY'
 import os
+import json
 BASE_URL = os.environ.get("AUDIRE_BASE_URL", "http://localhost:3000").rstrip("/")
 from urllib.request import urlopen, build_opener, HTTPCookieProcessor, Request
 from urllib.error import HTTPError
@@ -27,6 +28,20 @@ for resource in ('classrooms', 'parents', 'announcements', 'deliveries'):
     with client.open(BASE_URL + '/api/backend/' + resource, timeout=15) as response:
         assert response.status == 200
 print('PASS demonstration session cookie and all persistent API reads through server proxy')
+with client.open(BASE_URL + '/api/backend/announcements', timeout=15) as response:
+    records = json.load(response)
+for record in [item for item in records if item['status'] == 'completed']:
+    with client.open(BASE_URL + '/api/backend/announcements/' + record['id'] + '/translations', timeout=15) as response:
+        preparation = json.load(response)
+    for version in preparation['versions']:
+        if version['audioUrl']:
+            request = Request(BASE_URL + version['audioUrl'], headers={'Range': 'bytes=0-43'})
+            with client.open(request, timeout=15) as response:
+                assert response.status == 206
+                assert response.read()[:4] == b'RIFF'
+                assert response.headers['Content-Type'].startswith('audio/wav')
+print('PASS historical demonstration language records and ranged WAV playback through binary proxy')
+
 for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings'):
     with client.open(BASE_URL + '/' + route, timeout=15) as response:
         assert response.status == 200, route

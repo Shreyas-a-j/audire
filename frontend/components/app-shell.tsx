@@ -164,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LogOut size={17} aria-hidden="true" />
             Welcome screen
           </Link>
-          <p className="phase-label">AUDIRE · Phase 04 / 09</p>
+          <p className="phase-label">AUDIRE · Phase 05 / 09</p>
         </div>
       </aside>
       <div className="workspace-body">

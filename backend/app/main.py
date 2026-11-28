@@ -13,8 +13,8 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message
 def create_app() -> FastAPI:
     app = FastAPI(
         title="AUDIRE",
-        version="0.3.0",
-        description="Phase 3: persistent demonstration workflows. No live calls or AI integrations.",
+        version="0.5.0",
+        description="Phase 5: multilingual teacher preparation, optional AI and labelled audio. No live calls.",
     )
     register_error_handlers(app)
 

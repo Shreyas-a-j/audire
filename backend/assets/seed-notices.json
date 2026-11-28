@@ -1,0 +1,32 @@
+[
+  {
+    "id": "seed-parent-meeting",
+    "sourceLanguage": "en",
+    "texts": {
+      "en": "The demonstration parent meeting is on 30 November at 10 AM.",
+      "hi": "प्रदर्शन अभिभावक बैठक 30 नवंबर को सुबह 10 बजे है।",
+      "kn": "ಪ್ರಾತ್ಯಕ್ಷಿಕೆಯ ಪೋಷಕರ ಸಭೆ ನವೆಂಬರ್ 30 ರಂದು ಬೆಳಿಗ್ಗೆ 10 ಗಂಟೆಗೆ ಇದೆ."
+    },
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "seed-reading",
+    "sourceLanguage": "en",
+    "texts": {
+      "en": "Please bring a notebook to the demonstration reading activity.",
+      "hi": "कृपया प्रदर्शन पठन गतिविधि के लिए एक कॉपी लाएँ।",
+      "kn": "ಪ್ರಾತ್ಯಕ್ಷಿಕೆಯ ಓದುವ ಚಟುವಟಿಕೆಗೆ ದಯವಿಟ್ಟು ಒಂದು ನೋಟ್ ಪುಸ್ತಕವನ್ನು ತನ್ನಿ."
+    },
+    "license": "CC0-1.0"
+  },
+  {
+    "id": "seed-sports",
+    "sourceLanguage": "en",
+    "texts": {
+      "en": "The demonstration sports activity is on 2 December at 9 AM.",
+      "hi": "प्रदर्शन खेल गतिविधि 2 दिसंबर को सुबह 9 बजे है।",
+      "kn": "ಪ್ರಾತ್ಯಕ್ಷಿಕೆಯ ಕ್ರೀಡಾ ಚಟುವಟಿಕೆ ಡಿಸೆಂಬರ್ 2 ರಂದು ಬೆಳಿಗ್ಗೆ 9 ಗಂಟೆಗೆ ಇದೆ."
+    },
+    "license": "CC0-1.0"
+  }
+]

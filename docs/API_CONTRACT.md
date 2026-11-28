@@ -1,8 +1,8 @@
-# API contract — v0.3 / Phase 4
+# API contract — v0.5 / Phase 5
 
 The FastAPI service is available at `http://backend:8000` inside the Compose application network. No backend host port is published. Next.js reaches it server-side through `BACKEND_URL`; browsers use the same-origin proxy at `/api/backend/*`. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) remain available inside that network.
 
-Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. Phase 4 adds optional Gemini and keyless deterministic extraction. There is no production authentication, translation, audio generation, dispatch worker or telephony endpoint. All demonstration contacts are fictional and have no dialable phone number.
+Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. Phase 4 adds optional Gemini and keyless deterministic extraction. Phase 5 adds multilingual translation/manual review and labelled audio preparation. There is no production authentication, dispatch worker or telephony endpoint. All demonstration contacts are fictional and have no dialable phone number.
 
 ## Demonstration session
 
@@ -348,7 +348,7 @@ Validation `details` is an array of `{ "location": [...], "message": "...", "typ
 
 ## Reserved for later phases
 
-Production identity and authorization, translation/back-translation, speech generation, dispatch queues and workers, telephony, provider callbacks, retries, parent-response ingestion and production operations have no routes in Phase 3. No endpoint schedules or places a call.
+Production identity and authorization, dispatch queues and workers, telephony, provider callbacks, call retries, parent-response ingestion and production operations remain unimplemented. Phase 5 translation/speech routes are documented below. No endpoint schedules or places a call.
 
 
 ## Phase 4 extraction and verification additions
@@ -383,4 +383,50 @@ Review adds optional `extractedTitle`, `eventType`, `targetClassroom`, `deadline
 
 Saving review recalculates deterministic checks and persists partial corrections. Approval recalculates again; any failed check returns HTTP 422 `critical_verification_failed` in the standard error envelope, without approving. Correcting supported source conflicts requires matching the original, or editing the original and reprocessing. Date/time ambiguity cannot be overridden by ticking a checkbox. Unknown supported values warn and rely on the existing explicit teacher checks. All prior revision/consent/required-field safeguards still apply. Edits to approved content clear approval and processing evidence for the new revision while preserving the previous snapshot.
 
-The local parser covers limited English templates, ISO dates, day/full-month/year dates, unambiguous day/month/year numeric dates, today/tomorrow/day-after-tomorrow, 12/24-hour times and digit-based INR amounts. Month-first dates, spelled-out numbers, unrestricted Hindi/Kannada and contextual multi-event prose require manual correction; absence of a deterministic failure does not certify those expressions. Explicit invalid/ambiguous supported expressions fail closed. Processing never creates calls, translations or audio.
+The local parser covers limited English templates, ISO dates, day/full-month/year dates, unambiguous day/month/year numeric dates, today/tomorrow/day-after-tomorrow, 12/24-hour times and digit-based INR amounts. Month-first dates, spelled-out numbers, unrestricted Hindi/Kannada and contextual multi-event prose require manual correction; absence of a deterministic failure does not certify those expressions. Explicit invalid/ambiguous supported expressions fail closed. The extraction engine never creates calls. Phase 5 adds keyless language/sample-audio initialization alongside processing, documented below.
+
+
+## Phase 5 language preparation and media
+
+All routes require the scoped demonstration teacher session and use the existing same-origin proxy. Mutations require announcement `revision`; per-language mutations also require `version` (the language content version). Stale values return 409. Approved/archived/completed records reject language/audio mutations with `language_revision_locked`; source edits create a new revision and retain old language rows.
+
+| Route | Body / response |
+| --- | --- |
+| `GET /api/v1/announcements/{id}/translations` | Read language preparation, no write/provider call |
+| `POST /api/v1/announcements/{id}/translations/prepare` | `{revision}`; idempotently prepare source/exact samples/missing-language rows, no external request |
+| `PUT /api/v1/announcements/{id}/translations/{en|hi|kn}` | `{revision, version, text, reviewed:false}`; save manual text (up to 5,000 characters). `reviewed:true` explicitly confirms the teacher's language review after critical checks |
+| `POST .../translations/{language}/generate` | `{revision, version}`; explicit live Sarvam translation and attempted back-translation. Missing credentials require manual translation; forward failures preserve saved text |
+| `POST .../translations/{language}/back-translate` | `{revision, version}`; back-translate saved text with live Sarvam, clearing language review |
+| `POST .../translations/{language}/audio` | `{revision, version}`; prepare/reuse configured Sarvam WAV, or reattach an exact bundled sample without keys. Clears language review for another listen |
+| `GET .../translations/{language}/audio?revision=N&version=N&cache=hash` | Private WAV bytes, supports Range/206. `cache` makes browser source URLs change with content/provider settings; revision/version are validated. No public filesystem path is exposed |
+
+Preparation returns:
+
+```json
+{
+  "revision": 1,
+  "sourceLanguage": "en",
+  "original": "Original dictated text",
+  "requiredLanguages": ["en", "hi", "kn"],
+  "liveTranslationConfigured": false,
+  "liveSpeechConfigured": false,
+  "speechModel": "bulbul:v3",
+  "versions": [{
+    "language": "hi", "version": 1, "text": null,
+    "provider": "manual_required", "status": "pending",
+    "backTranslation": null, "backTranslationProvider": null,
+    "checks": [{"name": "translation", "status": "failed", "message": "Translation is missing.", "expected": [], "actual": []}],
+    "reviewedAt": null, "approvedAt": null,
+    "audioUrl": null, "audioProvider": null, "audioDuration": null,
+    "audioSettings": null, "error": null
+  }]
+}
+```
+
+`live*Configured` reports credential presence, not validated connectivity. Translation providers are `source`, `authored_sample`, `manual_required`, `manual`, `sarvam`; `demo-fixture` (and legacy `demo`) remain readable for historical seed rows. Back-translation provider `sarvam` means an actual returned live back-translation; `authored_sample_reference` means a predefined reference, never a live result. Audio providers are `bundled_espeak_ng` or `sarvam`; a compatible browser voice is client-only and never stored as either. `audioDuration` is measured WAV duration in seconds; missing audio/duration is null. Predefined assets are licensed CC0-1.0 and mechanical synthetic speech.
+
+Critical checks return `passed`, `warning`, `failed`, `not_applicable`, with expected/actual normalized values for visible differences. Missing language text and supported numeric/date/time/INR mismatches prevent language confirmation (`translation_critical_mismatch`). Missing live back-translation is a warning requiring teacher review; no semantic accuracy percentage is fabricated. Editing text clears stale back-translation/review/audio and increments content version. Regenerating or changing audio also clears its language review. Manual corrections are preserved on provider errors; successful live regeneration explicitly replaces that saved language and clears review/audio.
+
+Final `POST .../approve` additionally rechecks all required language versions against current eligible recipient languages. Missing/unreviewed versions return 422 `translation_review_required`; critical mismatches return 422 `translation_critical_mismatch`. Required versions receive `approvedAt` alongside the announcement approval. Optional languages are not approved implicitly. Existing approval/consent/revision gates remain active. Approval still creates no calls/jobs.
+
+Provider errors use the standard envelope: `provider_unconfigured`, `provider_unavailable`, `provider_invalid_response`, `provider_invalid_audio`, `translation_input_limit`, `speech_input_limit`, `speech_provider_required`, `audio_storage_unavailable` or `invalid_audio`. A transient forward failure leaves saved text intact; a back-translation failure after a successful forward request stores the translation with `error` and no fabricated back-translation. Retry controls are explicit in the UI; one bounded automatic retry is limited to transient HTTP rejection.
