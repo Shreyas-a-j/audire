@@ -91,7 +91,7 @@ services:
       BACKEND_URL: http://backend:8000
       NEXT_TELEMETRY_DISABLED: '1'
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     networks: [app]
     depends_on:
       backend:

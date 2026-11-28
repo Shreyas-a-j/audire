@@ -1,4 +1,4 @@
-# AUDIRE architecture — Phases 1–7
+# AUDIRE architecture — Phases 1–8
 
 ## Runtime and boundaries
 
@@ -17,9 +17,13 @@ flowchart LR
     Init[Backend initialization] -->|advisory lock / Alembic / seed| DB
 ```
 
-Only port 3000 is published. The `data` network is Docker-internal; the backend and PostgreSQL communicate without a host database port. Next.js uses `BACKEND_URL` from its server environment. Browser bundles receive neither database access nor provider credentials. Backend and frontend run as unprivileged users. PostgreSQL uses a named volume; the test profile uses a separate tmpfs database.
+Only port 3000 is published, on 127.0.0.1. The `data` network is Docker-internal; the backend and PostgreSQL communicate without a host database port. Next.js uses `BACKEND_URL` from its server environment. Browser bundles receive neither database access nor provider credentials. Backend and frontend run as unprivileged users. PostgreSQL uses a named volume; the test profile uses a separate tmpfs database.
 
 FastAPI handlers parse HTTP and delegate to services. Services enforce use-case policy and own transaction boundaries. Repositories own queries. Provider protocols describe extraction, translation, speech generation, and telephony without selecting any vendor. The current demo provider has no network clients, audio, real translations, or actual call delivery. Seeded multilingual text is authored fixture content.
+
+Phase 8 hardens the existing local demonstration boundary without introducing production identity. The fixed application proxy accepts only localhost/loopback Host names, rejects cross-origin mutations, streams request bodies under a 1 MB byte limit and validates UTF-8 before forwarding. Signed telephony callbacks remain a separate fixed-path proxy with a 64 KB form limit; they never receive the teacher cookie. Neither proxy accepts a caller-selected upstream URL. Response headers prevent framing and MIME sniffing and disable browser camera/microphone/geolocation permissions; the CSP covers framing, objects and base URLs, not a complete script policy. External OS dictation into ordinary inputs remains compatible.
+
+Runtime source stays root-owned and unwritable by the application user. Docker explicitly grants read/traverse permissions so restrictive host checkout permissions do not break initialization. Persistent database/audio volumes are separate from source. The isolated release rehearsal uses a private archive, different Compose project/images/volumes, empty provider settings and a restrictive umask; it never tests writes against the user's persistent database. See `QA_REPORT.md` for measured evidence and remaining security limits.
 
 ## Startup and recovery
 

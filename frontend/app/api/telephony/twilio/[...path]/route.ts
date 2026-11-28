@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { readProxyBody } from "../../../../../lib/proxy-body";
 export const dynamic = "force-dynamic";
 const uuid = /^[a-fA-F0-9-]{36}$/;
 function failure(status: number, code: string, message: string) {
@@ -36,10 +37,19 @@ async function forward(
         ?.startsWith("application/x-www-form-urlencoded") ||
       Number(request.headers.get("content-length") ?? 0) > 64000
     )
-      return failure(400, "invalid_provider_form", "Use a bounded provider form body.");
-    body = await request.text();
-    if (new TextEncoder().encode(body).length > 64000)
-      return failure(413, "request_too_large", "Provider request is too large.");
+      return failure(
+        400,
+        "invalid_provider_form",
+        "Use a bounded provider form body.",
+      );
+    const input = await readProxyBody(request, 64000);
+    if (!input.ok)
+      return failure(
+        input.status,
+        "invalid_provider_body",
+        "Provider body is invalid or too large.",
+      );
+    body = input.text;
     headers.set("Content-Type", "application/x-www-form-urlencoded");
     headers.set(
       "X-Twilio-Signature",

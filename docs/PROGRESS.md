@@ -1,5 +1,41 @@
 # AUDIRE implementation progress
 
+## Phase 8 — independent quality and security audit
+
+Audited on **28 November 2026**, starting at `9fcf051`. Feature scope remains frozen. The earlier phase records below are historical; the independently repeated evidence, failures, severity classifications and provider limits are recorded in [QA_REPORT.md](QA_REPORT.md).
+
+### Corrections and verification infrastructure
+
+- Removed committed Gemini/Sarvam values from `.env.example`. The owner confirmed both old keys were revoked; provider-side revocation was not independently checked. Historical objects remain in Git and must never be reused. Blank credential tests and a value-free repository audit guard prevent accidental example reuse.
+- Restricted the password-free shared workspace to localhost: Compose binds `127.0.0.1:3000`, and the application proxy rejects remote/rebinding Host names and cross-origin mutations. Added bounded streamed request reads, invalid UTF-8 rejection and basic framing/MIME/referrer/permission headers. No production authentication claim is made.
+- Fixed startup from a restrictive-permission checkout: root-owned Python files now receive read/traverse permissions for the unprivileged runtime, without granting source write access. Kept the QA archive under umask 077 so this remains tested.
+- Fixed saved drafts opened through classroom composition links: after a successful database save, the studio URL identifies the saved announcement instead of retaining the new-draft classroom initializer. Refresh must reopen that record, not clear the editor.
+- Added eight backend security/failure test cases, four frontend unit security tests, and Playwright coverage for real teacher/roster/draft/verification/audio/delivery/analytics/security workflows. Kept explicit answer/acknowledgement separation, duplicate/stale-event assertions, consent filtering and measured WAV playback.
+- Added `scripts/qa_fresh.sh`: private source archive, independent project/images/database/audio volumes, no `.env`, empty credentials, real port 3000, full container recreation, saved browser-session/record checks and database-outage recovery. Only the original frontend is briefly stopped/restored; original persistent volumes are untouched. E2E writes require the isolated-test flag. Evidence/session files and nested dotenv files are excluded from source/build artifacts.
+
+### Actual results
+
+| Verification | Result |
+| --- | --- |
+| Initial independent backend baseline | `./scripts/test.sh`: **127 passed in 29.00s**. |
+| Expanded backend regression | `./scripts/test.sh`: **135 passed in 38.68s**, no migration drift, downgrade/base/upgrade and Ruff passed; 59 files already formatted. Dedicated tmpfs PostgreSQL only. |
+| Frontend install/unit/types/build | `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, `npm run build --prefix frontend`: passed; **35 unit tests**, zero failures/skips. |
+| Keyless fresh-stack browser and persistence rehearsal | Final repeated rehearsal: **6 passed in 20.8s**, then **1 saved-state test passed in 1.4s after full container recreation**; fresh 1-school/1-teacher/3-class/30-parent seed, three-language WAV/keypad flow, consent-filtered roster/draft refresh, saved-record URL, mobile keyboard focus, database/audio markers and database-outage HTTP 200/readiness 503/recovery passed. Exact evidence paths and earlier failures are in QA_REPORT.md. |
+| Default-stack startup/smoke | `docker compose config --quiet`, `docker compose up --build -d --wait --wait-timeout 180`, `./scripts/smoke.sh`: passed without `.env` or keys; four services healthy, schema still `0005_delivery`. No schema migration was needed. |
+| Extraction evaluation | **25 notices; 63/66 exact labeled-field matches (95.45%); 25/25 warning-detection matches. Three extraction misses remain**: picnic type, month-first date and spelled-out INR amount. Small English corpus including null labels, not general NLP accuracy. |
+| Dependency/advisory checks | `npm audit --prefix frontend --json`: zero known advisories including dev dependencies. `pip-audit -r backend/requirements.txt --no-deps --disable-pip`: zero known advisories across 22 runtime dependencies. No OS-image scan or full penetration test. |
+| Submission/history/source inspection | Root Compose/env example and localhost AUDIRE verified. Baseline already contained **15,975 nonblank production lines** across 105 files, excluding dependencies/generated files/lockfiles/tests/migrations/assets/docs/scripts. Eight meaningful pre-audit commits inspected; history not manufactured or rewritten. |
+
+Failures were retained rather than hidden: an initial registry timeout, a genuine restrictive-permission startup defect and several browser harness selector/navigation/hydration races preceded passing checks. An added refresh assertion later exposed the classroom-initializer defect described above. The complete attempt/results ledger is in QA_REPORT.md; no failed test was skipped or weakened.
+
+### Remaining limitations / Phase 9
+
+Local fictional demonstration readiness is the target. Production school data/public exposure is blocked on real authentication/tenant roles, deployment TLS/security controls, consent onboarding, rate limits, monitoring, backups/restore, retention policy and operational review. Shared demo access is deliberately not production identity.
+
+Optional Gemini/Sarvam/Twilio connectivity, live calls, public signed callbacks/media and Indian telecom onboarding remain **unverified**. Live submission/cancellation reconciliation, English keypad prompts and signed-media token log redaction need separate attention before live use. Credentials alone never enable calling; seeded contacts remain non-dialable. Keyless samples/manual translations are honestly labelled, arbitrary announcements still require manual/live language preparation and stored audio before calls, and the parser has the measured unsupported cases above. Cross-browser/screen-reader/actual Wispr device checks and load/OS-image scans remain outside the demonstrated results. Legacy placeholder helpers are isolated from active persistent workflows.
+
+For Phase 9, package the local judge instructions and reproducible QA/CI around the existing workflow. Retain metric denominators, sample provenance, consent/revision safeguards and explicit simulation labels. Do not enable production/live traffic as a submission shortcut.
+
 ## Phase 7 — guided experience, UI refinement and communication analytics
 
 Implemented on 28 November 2026. The paper/forest identity and existing teacher, roster, extraction, language/audio and delivery workflows are preserved. There is no new deployed service, schema migration or Compose topology change. Live calls remain disabled by default and unverified.

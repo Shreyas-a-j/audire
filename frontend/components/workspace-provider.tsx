@@ -252,6 +252,14 @@ export function WorkspaceProvider({
       },
     );
     apply(record);
+    // Classroom links initialize new drafts. Once saved, refresh must reopen
+    // this record rather than run that initialization again.
+    if (window.location.pathname === "/studio") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("classroom");
+      url.searchParams.set("id", record.id);
+      window.history.replaceState(window.history.state, "", url);
+    }
     return record;
   }
   async function mutate(action: () => Promise<void>, message: string) {

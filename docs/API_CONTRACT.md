@@ -1,6 +1,8 @@
-# API contract — v0.7 / Phase 7
+# API contract — v0.7 / Phase 8 audit
 
 The FastAPI service is available at `http://backend:8000` inside the Compose application network. No backend host port is published. Next.js reaches it server-side through `BACKEND_URL`; browsers use the same-origin proxy at `/api/backend/*`. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) remain available inside that network.
+
+Phase 8 preserves application endpoint schemas and adds local-demo transport safeguards. Compose publishes `127.0.0.1:3000`; use `http://localhost:3000` or `http://127.0.0.1:3000`. The application proxy returns `403 local_demo_required` for other Host names and `403 origin_rejected` for cross-origin mutations. JSON bodies are capped at 1,000,000 bytes while streaming: excess returns 413; invalid UTF-8 returns 400. The separate Twilio proxy caps streamed forms at 64,000 bytes and retains signature verification. Errors preserve the documented request-ID envelope. These controls do not provide production authentication, user isolation or permission roles.
 
 Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. Phase 4 adds optional Gemini and keyless deterministic extraction. Phase 5 adds multilingual translation/manual review and labelled audio preparation. Phase 6 adds persistent delivery jobs, a keyless phone simulator and signed optional Twilio endpoints. Production authentication and verified real calling remain unfinished. All demonstration contacts are fictional and have no dialable phone number.
 

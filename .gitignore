@@ -11,3 +11,8 @@ node_modules/
 coverage/
 .DS_Store
 *.tsbuildinfo
+
+# Local QA artifacts can contain demo session cookies and traces.
+evidence/
+frontend/test-results/
+frontend/playwright-report/

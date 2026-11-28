@@ -28,3 +28,18 @@ export function sameOriginMutation(
     return false;
   }
 }
+
+/** The password-free workspace is local-only; reject DNS-rebinding hostnames. */
+export function localDemoHost(host: string | null): boolean {
+  if (!host) return false;
+  try {
+    const parsed = new URL(`http://${host}`);
+    return (
+      !parsed.username &&
+      !parsed.password &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+}

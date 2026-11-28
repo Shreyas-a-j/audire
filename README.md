@@ -1,6 +1,6 @@
 # AUDIRE
 
-Voice-first school-to-parent communication for Indian schools. **Phases 1–7 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
+Voice-first school-to-parent communication for Indian schools. **Phases 1–8 of 9:** a persistent, multilingual local demonstration with a parent phone simulator, stored communication analytics and independently repeated quality/security checks. Live providers remain optional and unverified.
 
 ## Start
 
@@ -19,7 +19,7 @@ docker compose up --build -d --wait --wait-timeout 180
 docker compose ps
 ```
 
-Only frontend port **3000** is published. The backend listens on 8000 inside Compose; PostgreSQL uses an internal, isolated data network and a named volume. Inspect backend operations with:
+Only frontend port **3000** is published, bound to **127.0.0.1**. Open `http://localhost:3000`; the password-free shared demo is intentionally unavailable to other machines. The demonstration API also rejects non-local Host headers. This is not production authentication: use fictional records only. The backend listens on 8000 inside Compose; PostgreSQL uses an internal, isolated data network and a named volume. Inspect backend operations with:
 
 ```sh
 docker compose exec backend python -c "import urllib.request; print(urllib.request.urlopen('http://localhost:8000/readyz').read().decode())"
@@ -68,6 +68,17 @@ npm run test --prefix frontend
 npm run typecheck --prefix frontend
 npm run build --prefix frontend
 ```
+
+For the isolated Phase 8 release rehearsal, with Docker Compose, Git, host Python 3, Node 24 and npm installed:
+
+```sh
+python3 scripts/audit_repository.py
+./scripts/qa_fresh.sh
+```
+
+The rehearsal archives the committed `HEAD` into a private temporary directory, starts a fresh independent database/audio volume, installs Playwright Chromium, exercises the judge/roster/security workflows on port 3000, recreates containers, checks saved records and tests database-outage recovery. It temporarily stops only the existing frontend to free port 3000, restores it on exit and never removes existing volumes. First execution requires internet access for dependencies and the browser. Logs, screenshots and session evidence are private local artifacts; do not publish session files or failure traces. QA volumes are retained for inspection. During development, `AUDIRE_QA_TREE=$(git write-tree) ./scripts/qa_fresh.sh` tests the staged snapshot instead. Browser write tests refuse to run without `AUDIRE_QA_ISOLATED=1`; use the wrapper to supply an isolated stack.
+
+See [QA_REPORT](docs/QA_REPORT.md) for independently executed results, the historical credential incident, security boundaries and remaining release limitations. Provider credentials previously committed in `.env.example` were removed in Phase 8; their revocation was confirmed by the project owner. Historical Git objects were preserved. Never reuse historical values or put new credentials in tracked examples.
 
 ## Configuration and development
 

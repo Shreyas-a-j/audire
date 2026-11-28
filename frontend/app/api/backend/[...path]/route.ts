@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
 import {
   allowedApiPath,
+  localDemoHost,
   sameOriginMutation,
 } from "../../../../lib/proxy-policy";
+import { readProxyBody } from "../../../../lib/proxy-body";
 export const dynamic = "force-dynamic";
 
 function failure(status: number, code: string, message: string) {
@@ -20,6 +22,12 @@ async function proxy(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await context.params;
+  if (!localDemoHost(request.headers.get("host")))
+    return failure(
+      403,
+      "local_demo_required",
+      "The demonstration API requires a localhost host.",
+    );
   if (!allowedApiPath(path))
     return failure(404, "http_404", "Unknown application API.");
   if (
@@ -48,9 +56,16 @@ async function proxy(
       Number(request.headers.get("content-length")) > 1_000_000
     )
       return failure(413, "request_too_large", "Request is too large.");
-    body = await request.text();
-    if (new TextEncoder().encode(body).length > 1_000_000)
-      return failure(413, "request_too_large", "Request is too large.");
+    const input = await readProxyBody(request, 1_000_000);
+    if (!input.ok)
+      return failure(
+        input.status,
+        "invalid_request_body",
+        input.status === 413
+          ? "Request is too large."
+          : "Request body is invalid.",
+      );
+    body = input.text;
     if (
       body &&
       !request.headers.get("content-type")?.startsWith("application/json")
@@ -74,7 +89,13 @@ async function proxy(
     const responseHeaders = new Headers({
       "Cache-Control": "private, no-store",
     });
-    for (const name of ["content-type", "x-request-id", "content-length", "content-range", "accept-ranges"]) {
+    for (const name of [
+      "content-type",
+      "x-request-id",
+      "content-length",
+      "content-range",
+      "accept-ranges",
+    ]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }

@@ -1,0 +1,135 @@
+# Phase 8 — independent QA and security review
+
+Audit date: **28 November 2026**. Baseline: `9fcf051`. Scope: local fictional demonstration, feature frozen. Results below come from commands executed during this audit, rather than inherited progress claims. No live provider or real telephone destination was used.
+
+## Release assessment
+
+**Ready for a local, keyless judge demonstration after the fixes in this phase. Not ready for production school data or public deployment.** No known unresolved critical/high defect remains within the localhost fictional-demo boundary. Production identity, provider onboarding and operational hardening remain release gates for any wider deployment.
+
+The complete tested path is welcome → demonstration teacher → saved sample/draft → local extraction → deterministic correction/recheck → three language/audio reviews → explicit teacher approval → persistent queue → parent phone simulation → repeat/acknowledgement/callback/no-answer → stored analytics. An answered call remained unacknowledged until an explicit parent response. Refresh and full container recreation retained the records.
+
+## Submission requirements checked directly
+
+| Requirement | Evidence |
+| --- | --- |
+| Root Compose file | Tracked `docker-compose.yml`; `docker compose config --quiet` passed. Four default services: database, backend, worker and frontend. |
+| Port 3000 and root AUDIRE page | Fresh Compose published `127.0.0.1:3000->3000`; root HTTP 200 contained AUDIRE. Localhost binding is an intentional security correction for shared password-free access. |
+| No external keys or `.env` | No root `.env`; fresh rehearsal explicitly emptied optional credentials, disabled live calling and used local/simulation providers. Database initialization, browser workflow and restart checks succeeded. |
+| `.env.example` | Exists; every API-key/auth-token example is now empty. See the credential incident below. |
+| Original implementation exceeds ~300 lines | Baseline `9fcf051`: **105 production source files, 16,596 physical lines / 15,975 nonblank lines**, before Phase 8 additions. Count includes only `backend/app/**/*.py` and `frontend/{app,components,lib}/**/*.{ts,tsx,css}`. Excludes dependencies, generated files, lockfiles, tests, migrations, assets, documentation and scripts. This is a physical/nonblank count, not a logical-statement count or authorship attestation. |
+| Meaningful history | Inspected eight pre-audit commits: Phase 1 `bf79c60`, Phase 2 `d2a6cb5`, Phase 3 `ad6c61d`, consent/persistence correction `bd131a1`, Phase 4 `90a3727`, Phase 5 `7a75dd8`, Phase 6 `8c03a0d`, Phase 7 `9fcf051`. No historical commits were fabricated or rewritten. |
+
+`python3 scripts/audit_repository.py` reproduces the current source count and reports credential field names/commit locations without printing credential values. Its commit count is mechanical; the history assessment above also inspected subjects and changes.
+
+## Defects discovered and corrected
+
+| Finding | Severity at discovery | Correction and proof |
+| --- | --- | --- |
+| Nonempty Gemini and Sarvam keys were committed in `.env.example` at `8c03a0d` and remained in the audited HEAD | **High** | Removed both current values, added a blank-example regression test and location-only audit guard. The project owner confirmed **both old keys were revoked** during this audit. Revocation is owner-attested, not independently checked with provider credentials. Historical Git objects remain recoverable; never reuse those values. No history rewrite was attempted. |
+| Shared demo published on every host interface, with no real user authentication; application proxy lacked a local Host restriction | **High if reachable with sensitive data** | Bind Compose to 127.0.0.1 and require localhost/loopback Host names on the application proxy. Browser tests reject remote/rebinding Host and cross-origin writes with 403. This reduces local-demo exposure; it does not implement production identity. |
+| Backend could not initialize from a restrictive-permission source archive | **High demo blocker** | A clean archive under umask 077 produced root-owned 600 Python files; runtime UID 10001 failed with `ModuleNotFoundError: app.db`. Docker now grants source read/traverse permissions while retaining root ownership and no application-user write access. The restrictive archive startup then passed. |
+| Refreshing a saved classroom-linked draft could rerun new-draft initialization and clear the editor | **Medium** | A repeated browser run exposed the defect at `/studio?classroom=...`; the saved database row still existed. A successful save now replaces that initializer URL with `/studio?id=<saved-id>` using the authoritative API record. Regression requires the canonical URL before refresh and the persisted title after refresh. Earlier passing runs alone did not prove this timing-sensitive case. |
+| Proxy size limits were checked after buffering the full request body | **Medium** | Shared bounded stream reader cancels input at the byte limit (1 MB application JSON; 64 KB callback forms), rejects invalid UTF-8 and avoids reading the rest. Unit tests exercise chunked cancellation/Unicode; browser/API tests reject oversized requests. |
+| Missing basic browser framing/content/permission restrictions | **Low** | Added frame denial, nosniff, same-origin referrer policy and camera/microphone/geolocation restrictions. CSP covers frame ancestors, objects and base URLs; it is not a strict script CSP. Real rendered responses asserted in browser tests. OS-level Wispr dictation still uses ordinary fields. |
+| No reproducible isolated browser release rehearsal | **Medium verification gap** | Added Playwright tests, guarded write-test configuration, a private clean-archive/fresh-volume wrapper, post-recreation checks and database-outage recovery. User data is preserved. |
+
+Additional build hygiene excludes nested dotenv files and private QA evidence from Docker contexts; evidence/session artifacts and generated browser reports are ignored by Git. No schema, announcement state machine, provider activation or product redesign was introduced.
+
+## Commands and final results
+
+Host: Linux, Node **24.21.0**, Python **3.14.4**, Docker Compose **5.8.1**. Backend tests run inside Python 3.13 containers against PostgreSQL 17.9, not host Python/SQLite. Browser: Playwright **1.65.1**, bundled Chromium build **1255**. Counts below are test cases, not individual assertions.
+
+| Command actually executed | Actual result |
+| --- | --- |
+| `./scripts/test.sh` — initial independent baseline | **127 passed in 29.00s**; migration drift, downgrade/upgrade and Ruff passed. |
+| `./scripts/test.sh` — expanded final backend suite | **135 passed in 38.68s**, 0 failed. No migration drift; full downgrade/base/upgrade and Ruff passed; 59 files already formatted. |
+| `npm ci --prefix frontend` | Passed; lockfile install. Also executed in the clean archive. |
+| `npm run test --prefix frontend` | **35 passed**, 0 failed, 0 skipped. Includes four new security tests. Some legacy tests inspect helpers/source; real browser behavior is covered separately below. |
+| `npm run typecheck --prefix frontend` | Passed (`next typegen` and strict `tsc --noEmit`). |
+| `npm run build --prefix frontend` | Passed; all application/proxy routes compiled. Also built in the fresh Docker rehearsal. |
+| `docker compose config --quiet` | Passed without `.env`. |
+| `docker compose up --build -d --wait --wait-timeout 180` | Passed on the existing stack after fixes; all four services healthy. Existing database/audio volumes retained. |
+| `./scripts/smoke.sh` | Passed after final default-stack startup and on the isolated stack; root/workspace routes, sessions, analytics/no-data separation, ranged WAVs, health/readiness and NULL demo phone checks passed. |
+| `AUDIRE_QA_TREE=$(git write-tree) ./scripts/qa_fresh.sh` | Passed with an isolated staged-tree archive, independent fresh database/audio volumes, no `.env`, blank credentials and port 3000. Detail below. After committing, `./scripts/qa_fresh.sh` uses committed HEAD by default. |
+| `npm run test:e2e --prefix <clean>/frontend` inside the wrapper | Final repeated run: **6 passed in 20.8s**, 0 failed, 0 skipped, retries disabled; includes saved-draft URL, screenshots and mobile menu keyboard regression. |
+| `./scripts/check_persistence.sh` inside the isolated project | Passed full workflow, independent committed database/WAV markers, container removal/recreation, saved session/roster/draft/review/approval/language/audio/call evidence and smoke checks. No volume deletion. |
+| `AUDIRE_QA_RESTART=1 npm run test:e2e --prefix <clean>/frontend -- tests/e2e/restart.spec.ts` | Final repeated run: **1 passed in 1.4s** after recreation, using saved cookie/record IDs rather than a newly seeded substitute. |
+| Stop QA database → HTTP/readiness probes → `docker compose up -d --wait --wait-timeout 120` | Root remained HTTP **200**; backend readiness returned **503** during outage; all four services became healthy after database recovery and smoke passed. |
+| `.venv/bin/python scripts/evaluate_extraction.py /tmp/audire-phase8-extraction.json` | **25 notices**, **63/66 exact labeled-field matches (95.45%)**, **25/25 warning-detection matches**. Three real extraction misses, documented below. |
+| `npm audit --prefix frontend --json` | **0 known advisories**, including test/dev dependencies at audit time. |
+| `.venv/bin/pip-audit -r backend/requirements.txt --no-deps --disable-pip --format json` | **0 known advisories across 22 locked runtime dependencies** at audit time. Scanner warned that the requirements are not hash-locked. No OS-image scan was performed. |
+| `python3 scripts/audit_repository.py`; `git diff --cached --check`; `sh -n scripts/qa_fresh.sh`; `python3 -m py_compile scripts/audit_repository.py` | Passed. Guard still reports the historical credential locations, as intended. A location-only scan of tracked text for provider-key/private-key patterns found no current matches. This is not an exhaustive secret-detection guarantee. |
+
+### Functional/failure coverage
+
+| Area | Directly executed evidence |
+| --- | --- |
+| Entry/navigation | Real Start Demo and Teacher dashboard entry, saved sample resume; all eleven screens reached at 360 and 1280px, route assertions and no document horizontal overflow. Mobile menu Enter, Shift+Tab/Tab wrapping, Escape and trigger focus restoration passed. Saved welcome/dashboard/parent/settings, populated verification and phone screenshots inspected; no obstructing layout overlap observed. |
+| Classroom/parent operations | Browser create/edit classroom, add/edit fictional parents, enroll, search, persist/reopen; backend archive, validation, duplicate/tenant constraints and filters. |
+| Consent | Granted/unknown/revoked eligibility, approval and dispatch rechecks, active-call revocation, enrollment/classroom membership. Browser audience excluded revoked profile. |
+| Drafts/lifecycle | Browser save/reload draft; backend required fields, expected revisions, duplicate/archive/cancel, invalid transitions and approved-edit invalidation. |
+| Extraction/source checks | Local processing and exact date/time assertions; browser deliberately changed 10:00 to 11:00, saved failed evidence and saw approval disabled, then corrected it. Backend relative IST dates, ambiguous/conflicting/invalid calendar dates, amounts, venue and source evidence. |
+| AI trust/failures | Mock HTTP 401, unavailable URL, malformed response and timeout all fell back locally without approval/jobs. Strict schema rejected injected `approvedAt`/`dispatch` fields; forged review timestamp could not approve or dispatch. No real invalid key was sent to a provider. |
+| Translation/audio | Three language reviews, actual WAV playback (`play()`, positive playback time and measured duration), ranged binary proxy/media; manual mismatch, stale version, cache invalidation, missing audio, unsupported language, traversal rejection and bounded retries. Forward/back-translation failures and malformed audio/payloads exercised with test doubles. |
+| Delivery/response separation | Real PostgreSQL worker ringing, answer still awaiting acknowledgement, key 2 repeat, key 1 explicit acknowledgement, key 3 callback, no answer. Backend additionally decline/end/fail/cancel, opted-out recipients and max-attempt limits. |
+| Callback/idempotency | Browser reused event UUID, then submitted a new UUID with stale sequence; persisted deduplication/stale rejection. Backend signed/unsigned callbacks, wrong account/CallSid, delayed status, stale attempt and acknowledgement monotonicity. Actual provider-originated callbacks not tested. |
+| Analytics/tracker | Browser observed 1 acknowledged of 3 stored deliveries, 1 unique acknowledged, 2 unresolved; live source had no activity/eligible demo recipients. Actual CSV download filename and four CRLF rows verified. Unit CSV formula-neutralization tests passed. Backend validates people/delivery/attempt denominators and measured acknowledgement time. |
+| Security/UI failures | Browser stored markup remained literal text, no image/script execution; SQL-like search did not broaden results; cross-origin/Host/unsigned/oversized requests rejected; unavailable session API displayed error/retry feedback while welcome loaded. Backend sanitized validation/database/unexpected errors. |
+| Initialization/persistence | Real fresh migrations/seed and later full recreation; idempotent seeds tested against PostgreSQL. Delayed-connect initialization and bounded timeout additionally exercised by unit doubles. Root remained usable during real QA-database outage. |
+
+Screenshots, traces and cookies are local evidence, not committed test fixtures. Chromium DOM/keyboard/audio checks do not certify every browser, assistive technology or the actual installed Wispr Flow application. No unrestricted-NLP, human translation-quality or real-world pilot improvement claim is made.
+
+### Failed attempts retained honestly
+
+These failures preceded the passing rehearsal; no test was skipped or assertion removed to obtain a pass.
+
+| Attempt | Actual outcome and resolution |
+| --- | --- |
+| Fresh run 1 | Docker frontend `npm ci` timed out reaching the registry. No successful startup claimed. Registry reachability was checked; retry succeeded without dependency/assertion changes. |
+| Fresh run 2 | Startup/seed passed; browser **2 passed / 4 failed**. Harness issues: required-label asterisk/accessibility-name mismatch, parent API fixture before asynchronous session creation, and ambiguous alert locator including the route announcer. Corrected selectors and awaited session/navigation. |
+| Fresh run 3 | Genuine backend startup failure under restrictive source permissions. Fixed Dockerfile source readability; kept restrictive umask. Browser suite did not run. |
+| Fresh run 4 | Startup passed; browser **3 passed / 3 failed**. Remaining exact-label/Edit-name selectors and a fixture inserted after client cache initialization required correct selectors and a fresh workspace load. |
+| Fresh run 5 | Startup passed; browser **5 passed / 1 failed**. Security fixture reloaded before client navigation committed, leaving the test on dashboard. Replaced this setup race with full navigation to Parents after the API insert. Literal markup/no-script/SQL assertions retained. |
+| Fresh run 6 | Startup, **6/6 browser tests**, persistence, **1/1 restart test**, outage and recovery passed. |
+| Fresh run 7, expanded keyboard/screenshot coverage | Startup passed; browser **4 passed / 2 failed**. Repetition exposed the saved classroom-linked draft refresh defect, fixed with a saved-record URL. The new keyboard check pressed a server-rendered button before hydration; it now waits for the workspace API response before testing Enter/Tab/Escape and focus restoration. Assertions remain in place. |
+| Fresh run 8, final functional tree | **6/6 browser tests** and **1/1 post-recreation test** passed with the draft fix and keyboard assertions. Fresh seed, persistence and real database-outage probes passed. |
+
+The extraction evaluation also contains **three failures**: picnic event type not recognized, month-first `December 3, 2026` date not extracted (both case 23), and spelled-out five hundred rupees not converted to `INR 500` (case 24). They remain known local-parser limitations. The 95.45% result includes explicit null labels on a small English development corpus; it is not Gemini accuracy or unrestricted-language accuracy.
+
+## Security review of existing boundaries
+
+Inspected routes, services/repositories, models and all five migrations, Next.js proxies/rendering, configuration/Dockerfiles, initialization/seeding, provider adapters, private audio and delivery worker/state handling. Existing critical safeguards were exercised rather than replaced:
+
+- SQLAlchemy bound expressions and foreign-key/tenant constraints; no caller-supplied SQL. React text rendering without an untrusted HTML sink. Sensitive error input is sanitized.
+- Opaque hashed demo tokens with expiry and school-scoped queries. Missing/expired/inactive access rejected; no registration/password production identity exists.
+- Untrusted announcement text stays data in a constrained extraction request. Pydantic rejects extra/malformed AI fields. Deterministic checks and explicit service-level teacher approval remain authoritative. Provider responses have no call/approval tool access.
+- Current revision, language review/audio and consent are rechecked at approval, dispatch and call events. Row locks, attempt/sequence binding, unique keys and durable accepted/ignored events prevent stale regression. An acknowledgement cannot be downgraded by transport events.
+- External requests have input/response bounds and timeouts. Sarvam auth failures are not retried; limited transient rejection retry does not become an unbounded loop. Uncertain live outbound submissions enter reconciliation rather than being replayed.
+- Real calls require explicit activation, onboarding flag, HTTPS callback origin, allowed destination, non-demo tenant/contact and 09:00–18:00 Asia/Kolkata policy. Seeded phones remain NULL and `demo:` references non-dialable even with configured credentials. No recording by default (`Record=false`).
+- Twilio signatures bind configured URL/all form parameters and account/CallSid; private live media uses expiring signed tokens. Teacher media requires session/revision checks and validated private file paths. Parent contact information is not sent to extraction/translation/speech providers.
+
+This was a source review and focused regression/security exercise, not an exhaustive penetration test, static-analysis certification or regulatory compliance audit.
+
+## Remaining findings and provider limitations
+
+| ID / severity | Remaining issue / Phase 9 or production gate |
+| --- | --- |
+| R1 — **Medium, local demo** | Anyone with local browser/host access can enter the same fictional teacher workspace and edit its records. HttpOnly demo cookie is not identity, roles, per-person isolation or production authorization. Loopback/Host checks reduce exposure. **Public deployment/real school data is blocked** until real authentication, tenant authorization, TLS/cookie policy and abuse controls are implemented. |
+| R2 — **Medium, optional live mode** | Gemini, Sarvam and Twilio credentials/connectivity were not exercised; invalid-key/failure behavior used doubles. Carrier delivery, keypad callbacks, public HTTPS/media access, Indian telecom onboarding and provider account restrictions remain unverified. Configuration labels mean configured, not verified. Real calling stays disabled. |
+| R3 — **Medium, optional live mode** | Live cancellation is best effort; ringing/queued cancellation races and uncertain-submission reconciliation need real-account testing/operator tooling. Keypad instructions are English. Signed media URLs contain short-lived bearer tokens; default access logging may retain query strings if live media is enabled. Redact those before enabling live traffic. |
+| R4 — **Medium, production operations** | No production rate limiting, retention/erasure policy, backup/restore drill, append-only audit permissions or production monitoring/alerting. Current analytics/serialization is appropriate to demo scale and not load tested. Default local database password is a public development credential on an unexposed internal network, not a production secret. |
+| R5 — **Low** | Deterministic parser has the three measured misses above and limited English/template coverage. Language checks normalize supported numbers/dates but cannot certify semantics or arbitrary translations. Missing/ambiguous data still needs teacher review. Bundled synthetic samples are explicitly authored/mechanical; arbitrary keyless notices require manual translations and a compatible browser voice preview or configured stored speech for calls. |
+| R6 — **Low** | Full cross-browser/screen-reader/actual Wispr device checks and OS-container vulnerability scanning were not performed. Base image tags are not digest locked. The CSP is partial. Advisory scans describe only known package advisories at audit time. |
+| R7 — **Low** | Legacy `providers/demo.py` placeholders and old frontend local-preview helpers remain isolated from active persistent workflows; their placeholder receipt/audio URI must never be mistaken for real delivery/audio. `get_providers` has no active application caller. Bare `/demo` without an ID displays an instruction notice rather than an h1; the normal Start Demo route supplies an ID. |
+
+Historical credential strings are a retained exposure record, not a still-valid credential claim: owner-confirmed revocation is documented above. No remaining issue is hidden behind a fabricated success state. Phase 9 should prioritize submission packaging/reproducible CI and explicit demonstration limitations; production/live enablement requires a separate security and operational readiness effort.
+
+### Provider documentation checked
+
+Adapter request/signature shapes were compared with current primary documentation; this is not an account connectivity test: [Twilio Calls API](https://www.twilio.com/docs/voice/api/call-resource), [Twilio request security](https://www.twilio.com/docs/usage/security), [Sarvam translate text](https://docs.sarvam.ai/api-reference/text/translate-text), [Sarvam speech conversion](https://docs.sarvam.ai/api-reference/text-to-speech/convert). Current implementation uses Calls REST/Gather/Play with signed callbacks and Sarvam REST translation/base64 WAV speech. No undocumented provider endpoint was added during this audit.
+
+## Evidence locations and reproduction safety
+
+Final functional-tree rehearsal evidence: `/tmp/audire-phase8-clean-8UtGSw/evidence/` (source tree `f8c39c13953abbbc67ec80d36376b5e90705f7da`). Earlier passing run 6 is retained at `/tmp/audire-phase8-clean-TmfZsQ/evidence/` (tree `74778050e292d219b4ba31300fa86141e9a0e8f1`, project `audire_qa_1795867356`). Evidence includes startup/health/service snapshot, fresh counts, screenshots, browser JSON/logs, restart results, persistence/outage/recovery logs and private saved session/IDs. Other attempts remain in separate `/tmp/audire-phase8-clean-*` directories. Host logs use `/tmp/audire-phase8-*.log` and dependency audit JSON. Temporary artifacts are machine-local and may be removed by the OS; reproduce with the committed wrapper rather than relying on these paths. Subsequent documentation changes do not alter the tested functional tree.
+
+The wrapper archives source without `.env`, uses independent named database/audio volumes and dedicated QA image tags, temporarily frees port 3000 by stopping only the original frontend, then restores it on exit. It preserves the original database/audio volumes and never executes `down -v`. QA evidence directories use umask 077 because browser state/traces may contain session tokens. Failed/successful QA volumes are retained for deliberate inspection, not silently pruned. The default application stack was rebuilt, smoke checked and left healthy after the audit.
