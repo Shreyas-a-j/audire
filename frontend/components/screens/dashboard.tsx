@@ -1,15 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { useDeliveryFeed } from "../use-delivery-feed";
-import DeliveryProgress from "../delivery-progress";
+import CommunicationAnalytics from "../communication-analytics";
+import { DemoEntry } from "../demo-entry";
+
 import {
   ArrowRight,
-  AudioLines,
   CheckCheck,
   FileText,
   PenLine,
-  Phone,
   Users,
 } from "lucide-react";
 import { useWorkspace } from "../workspace-provider";
@@ -23,8 +21,6 @@ import {
   Panel,
   PreviewLabel,
   StatusBadge,
-  Field,
-  Select,
 } from "../ui/primitives";
 import { languages } from "../../lib/demo-data";
 import type { Language } from "../../lib/types";
@@ -38,8 +34,6 @@ export default function Dashboard() {
     loadError,
     refreshData,
   } = useWorkspace();
-  const [deliveryFilter, setDeliveryFilter] = useState("");
-  const feed = useDeliveryFeed(deliveryFilter, false);
   if (!ready) return <PageSkeleton />;
   if (loadError)
     return (
@@ -50,32 +44,6 @@ export default function Dashboard() {
     );
   const recent = announcements.filter((item) => !item.isArchived).slice(0, 3);
   const s = snapshot.summary;
-  const stats = [
-    {
-      label: "Announcements",
-      value: announcements.filter((item) => !item.isArchived).length,
-      detail: "Saved school announcements",
-      Icon: FileText,
-    },
-    {
-      label: "Recipient deliveries",
-      value: feed.summary?.total,
-      detail: "Stored fixture / simulated delivery records",
-      Icon: Phone,
-    },
-    {
-      label: "Calls answered",
-      value: feed.summary?.answered,
-      detail: "A connection, not a confirmation",
-      Icon: AudioLines,
-    },
-    {
-      label: "Acknowledged",
-      value: feed.summary?.acknowledged,
-      detail: "Explicit parent confirmation",
-      Icon: CheckCheck,
-    },
-  ];
   return (
     <>
       <PageHeading
@@ -96,38 +64,16 @@ export default function Dashboard() {
             ? `${parents.length} parent profiles · ${classrooms.filter((room) => !room.isArchived).length} active classrooms`
             : "School counts unavailable"}
         </span>
-        <PreviewLabel>Backend demo summary</PreviewLabel>
+        <PreviewLabel>Demonstration school records</PreviewLabel>
       </div>
-      <dl className="stats-grid">
-        {stats.map(({ label, value, detail, Icon }) => (
-          <div className="stat" key={label}>
-            <dt>
-              <span>{label}</span>
-              <Icon size={17} aria-hidden="true" />
-            </dt>
-            <dd>{value ?? "—"}</dd>
-            <p>{detail}</p>
-          </div>
-        ))}
-      </dl>
-      <Field
-        label="Delivery progress for announcement"
-        htmlFor="dashboard-delivery-filter"
-      >
-        <Select
-          id="dashboard-delivery-filter"
-          value={deliveryFilter}
-          onChange={(event) => setDeliveryFilter(event.target.value)}
-        >
-          <option value="">All announcements</option>
-          {announcements.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.title} · {row.status}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <DeliveryProgress summary={feed.summary} error={feed.error} />
+      <div className="source-strip">
+        <span>
+          New to AUDIRE? Follow a saved sample from dictation to
+          acknowledgement.
+        </span>
+        <DemoEntry />
+      </div>
+      <CommunicationAnalytics />
       <div className="compose-invitation">
         <div className="invitation-icon">
           <PenLine size={23} aria-hidden="true" />
@@ -185,7 +131,7 @@ export default function Dashboard() {
           ) : (
             <EmptyState
               title="No announcements to show"
-              description="School announcements will appear when the demo summary is available."
+              description="Create a notice in the studio or start the guided sample."
             />
           )}
         </Panel>

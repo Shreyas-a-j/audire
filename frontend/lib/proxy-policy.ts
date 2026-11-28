@@ -2,13 +2,16 @@
 export function allowedApiPath(parts: string[]): boolean {
   if (!parts.length || parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part)))
     return false;
-  if (parts[0] === "demo") return parts.length === 2 && parts[1] === "session";
+  if (parts[0] === "demo")
+    return parts.length === 2 && ["session", "workflow"].includes(parts[1]);
   return [
     "classrooms",
     "parents",
     "announcements",
     "deliveries",
     "delivery-summary",
+    "communication-analytics",
+    "integration-status",
   ].includes(parts[0]);
 }
 export function sameOriginMutation(

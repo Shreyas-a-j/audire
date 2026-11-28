@@ -24,7 +24,10 @@ export default function DeliveryProgress({
     >
       {error && (
         <Notice variant="warning">
-          {error} Displaying the last confirmed snapshot.
+          {error}{" "}
+          {summary
+            ? "Displaying the last confirmed snapshot."
+            : "No saved snapshot is available."}
         </Notice>
       )}
       <dl className="delivery-counts">

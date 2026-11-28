@@ -1,3 +1,4 @@
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -27,9 +28,13 @@ def dispatch(
 
 @router.get("/delivery-summary")
 def summary(
-    session: Database, teacher: Actor, settings: Configuration, announcementId: UUID | None = None
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+    announcementId: UUID | None = None,
+    mode: Literal["simulation", "live", "fixture"] | None = None,
 ) -> dict:
-    return DeliveryService(session, teacher, settings).summary(announcementId)
+    return DeliveryService(session, teacher, settings).summary(announcementId, mode)
 
 
 @router.get("/deliveries/{identifier}")

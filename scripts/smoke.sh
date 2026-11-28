@@ -11,7 +11,7 @@ from http.cookiejar import CookieJar
 with urlopen(BASE_URL + '/', timeout=15) as response:
     body = response.read().decode()
     assert response.status == 200
-    for expected in ('AUDIRE', 'Audire Demonstration School', 'Fictional', 'announcements acknowledged'):
+    for expected in ('AUDIRE', 'Audire Demonstration School', 'Fictional', 'acknowledged deliveries'):
         # The notice uses a lowercase adjective; school/summary checks prove SSR reached the API.
         assert expected.lower() in body.lower(), expected
 print('PASS frontend HTTP 200 and server-rendered demonstration summary')
@@ -24,9 +24,17 @@ except HTTPError as error:
 entry = Request(BASE_URL + '/api/backend/demo/session', data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
 with client.open(entry, timeout=15) as response:
     assert response.status == 200
-for resource in ('classrooms', 'parents', 'announcements', 'deliveries', 'delivery-summary'):
+for resource in ('classrooms', 'parents', 'announcements', 'deliveries', 'delivery-summary', 'communication-analytics', 'integration-status'):
     with client.open(BASE_URL + '/api/backend/' + resource, timeout=15) as response:
         assert response.status == 200
+for mode in ('simulation', 'fixture', 'live'):
+    with client.open(BASE_URL + '/api/backend/communication-analytics?mode=' + mode, timeout=15) as response:
+        analytics = json.load(response)
+    assert analytics['mode'] == mode
+    assert analytics['summary']['acknowledged'] <= analytics['summary']['total']
+    if not analytics['summary']['total']:
+        assert analytics['acknowledgementRate'] is None
+print('PASS source-separated analytics and no-data rate semantics')
 print('PASS demonstration session cookie and all persistent API reads through server proxy')
 with client.open(BASE_URL + '/api/backend/announcements', timeout=15) as response:
     records = json.load(response)
@@ -42,7 +50,7 @@ for record in [item for item in records if item['status'] == 'completed']:
                 assert response.headers['Content-Type'].startswith('audio/wav')
 print('PASS historical demonstration language records and ranged WAV playback through binary proxy')
 
-for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings', 'simulator'):
+for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings', 'simulator', 'demo'):
     with client.open(BASE_URL + '/' + route, timeout=15) as response:
         assert response.status == 200, route
         assert 'AUDIRE' in response.read().decode(), route

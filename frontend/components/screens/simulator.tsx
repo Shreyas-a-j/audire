@@ -35,7 +35,7 @@ export default function Simulator({ initialId = "" }: { initialId?: string }) {
     [parentId, setParentId] = useState(""),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState("");
-  const feed = useDeliveryFeed(announcementId);
+  const feed = useDeliveryFeed(announcementId, true, "simulation");
   const calls = feed.records.filter((row) => row.mode === "simulation");
   const selected = calls.find((row) => row.id === parentId) ?? calls[0];
   const audio = useRef<HTMLAudioElement>(null),
@@ -188,7 +188,15 @@ export default function Simulator({ initialId = "" }: { initialId?: string }) {
             }
           }}
         >
-          <p className="eyebrow">SIMULATED INCOMING CALL</p>
+          <p className="eyebrow">
+            {selected?.attempt?.endedAt
+              ? "SIMULATED CALL · ENDED"
+              : incoming
+                ? "SIMULATED INCOMING CALL"
+                : talking
+                  ? "SIMULATED CALL · CONNECTED"
+                  : "SIMULATED PARENT PHONE"}
+          </p>
           <Phone size={30} aria-hidden="true" />
           <h2>{selected?.parentName ?? "Choose a queued parent"}</h2>
           <p>

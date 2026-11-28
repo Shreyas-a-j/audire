@@ -192,3 +192,34 @@ class SimulationEventInput(WireModel):
 
 class RetryDeliveryInput(WireModel):
     attempt_id: UUID
+
+
+class BreakdownOutput(WireModel):
+    id: str
+    name: str
+    deliveries: int
+    acknowledged: int
+    rate: float
+
+
+class AnalyticsOutput(WireModel):
+    mode: Literal["simulation", "fixture", "live"]
+    summary: dict[str, int]
+    unique_recipients: int
+    unique_acknowledged: int
+    unresolved_recipients: int
+    acknowledgement_rate: float | None
+    answered_attempts: int
+    started_attempts: int
+    answer_rate: float | None
+    mean_acknowledgement_seconds: float | None
+    timed_acknowledgements: int
+    classrooms: list[BreakdownOutput]
+    languages: list[BreakdownOutput]
+
+
+class IntegrationOutput(WireModel):
+    id: str
+    label: str
+    mode: Literal["configured", "demo", "unavailable"]
+    detail: str

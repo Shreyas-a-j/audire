@@ -687,12 +687,30 @@ class DeliveryService:
     def list(self, announcement_id: UUID | None = None) -> list[dict]:
         return [self.data(row) for row in self.repo.deliveries(announcement_id)]
 
-    def summary(self, announcement_id: UUID | None = None) -> dict:
-        records = self.list(announcement_id)
+    def summary(self, announcement_id: UUID | None = None, mode: str | None = None) -> dict:
+        records = [row for row in self.list(announcement_id) if mode is None or row["mode"] == mode]
+
+        def eligible_for_mode(announcement: Announcement) -> list[ParentContact]:
+            parents = self.recipients(announcement)
+            if mode == "simulation":
+                return [parent for parent in parents if parent.is_demo]
+            if mode == "live":
+                school = self.session.get(School, announcement.school_id)
+                allowed = []
+                for parent in parents:
+                    try:
+                        validate_live(parent, school, self.settings)
+                        allowed.append(parent)
+                    except ServiceError:
+                        continue
+                return allowed
+            return parents
+
         if announcement_id:
             announcement = self.workspace.repo.announcement(announcement_id)
-            eligible = len(self.recipients(announcement))
+            eligible = len(eligible_for_mode(announcement))
         else:
+            notice_ids = {row["announcementId"] for row in records}
             eligible = len(
                 {
                     parent.id
@@ -702,7 +720,8 @@ class DeliveryService:
                             Announcement.teacher_id == self.teacher.id,
                         )
                     )
-                    for parent in self.recipients(announcement)
+                    if mode is None or str(announcement.id) in notice_ids
+                    for parent in eligible_for_mode(announcement)
                 }
             )
         return {

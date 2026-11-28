@@ -1,5 +1,64 @@
 # AUDIRE implementation progress
 
+## Phase 7 — guided experience, UI refinement and communication analytics
+
+Implemented on 28 November 2026. The paper/forest identity and existing teacher, roster, extraction, language/audio and delivery workflows are preserved. There is no new deployed service, schema migration or Compose topology change. Live calls remain disabled by default and unverified.
+
+### Completed improvements and UI audit
+
+| Screen | Audit result and changes |
+| --- | --- |
+| Welcome | Replaced stale interface/Phase 1 copy with a concrete teacher-to-parent explanation, external Wispr instructions, multilingual preparation and keypad acknowledgement. Primary **Start Demo**, separate **Teacher dashboard**, explicit fictional/simulation labels. |
+| Guided demo (new `/demo?id=...`) | Saved sample, recipient selection and four linked steps into existing studio, verification, tracker and phone. Current saved stage gets the primary action. No automatic processing, approval or dispatch. |
+| Dashboard | Replaced repeated mixed-source statistics with one defined analytics view, source/notice filters, no-data states, count/time denominators and labelled classroom/language bars. Guided entry remains available. |
+| Studio | Consistent teacher-approval step label, readable next-action spacing, dated sample/audience already loaded through the guide. Existing native dictation editor/save/process validation retained. |
+| Verification | Failed source checks remain visible; full deterministic evidence is progressively disclosed. Original/extracted facts, translation comparisons, native audio and explicit language/final review remain intact. |
+| Classrooms / Parents / History | Inspected existing loading/error/empty states, labelled controls, filters, dialogs, archival/history actions and responsive rows. Working components retained; all three passed final width checks. |
+| Delivery tracker | Explicit source and announcement scope, classroom targeting/language/search/call-or-response filters, saved source/translation detail, live timestamped event timeline, next follow-up guidance, bounded retry feedback and filtered UTF-8 CSV export. Answered filtering includes acknowledged answered calls. |
+| Parent phone | Incoming/connected/ended header reflects saved call state, always labelled simulation. Summary restricted to simulation. Keypad/audio backend behaviour unchanged. |
+| Settings | Server-derived provider categories, no secrets or connectivity claims. Larger readable provider metadata, wrapping statuses and stacked profile fields on narrow screens. |
+| Shared navigation/accessibility | Guided-page breadcrumb, updated phase labels, sensible loading/error feedback, spacing and native semantic controls. Fixed async-detail trigger disabling so Escape restores focus; retry errors display inside the open modal. Mobile navigation remains keyboard usable. |
+
+Start Demo creates/resumes a teacher-scoped exact sample under a row lock. It selects up to one currently consented fictional parent per available supported language in an active classroom. Repeated starts return the same unfinished sample. Edited/completed/cancelled samples remain historical; a subsequent start creates a new draft. If all eligible contacts are absent, an actionable error replaces any consent-reset shortcut. No credentials or configuration are needed on the normal seeded stack.
+
+Analytics uses persisted deliveries, attempts and explicit acknowledgement timestamps. `simulation`, `fixture` and `live` are separate datasets; there is no mixed mode. Unique acknowledged people, delivery acknowledgement rate, attempt answer rate, mean acknowledgement duration with sample count, callbacks, unresolved people and primary-classroom/language breakdowns are implemented. Exact denominators, overlapping-count semantics and classroom attribution limits live in `API_CONTRACT.md`; zero denominators return null. Live eligibility also enforces non-demo/activation/destination gates; selecting a simulated notice in live mode cannot label its demo parents as live-eligible. No pilot/improvement percentages are invented. New read-only analytics/configuration endpoints and an idempotent sample endpoint follow the existing route → service → repository boundaries and typed response schemas.
+
+### Actual verification results
+
+| Check | Executed command / method | Actual result |
+| --- | --- | --- |
+| Backend regression, analytics and sample tests | `./scripts/test.sh` | **127 passed in 23.63s**; migration drift check and full downgrade/upgrade passed; Ruff passed, 58 files formatted. Six new tests cover known fixture denominators, source isolation/null rates, real answer-versus-ack timing, distinct people across notices, scoped reads, sample persistence/idempotency/non-overwrite and secret-free status. |
+| Frontend dependency installation | `npm ci --prefix frontend` | Passed; zero reported vulnerabilities. |
+| Frontend behaviour | `npm run test --prefix frontend` | **31 passed**, zero failures; no-data presentation, CSV quoting/formula protection and source/proxy policy added. |
+| Type checking | `npm run typecheck --prefix frontend` | Passed. |
+| Production build | `npm run build --prefix frontend` | Passed, including the guided demo and all existing routes. |
+| Compose configuration/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env` or keys; four application services healthy on port 3000, schema remains `0005_delivery`. |
+| HTTP smoke | `./scripts/smoke.sh` | Passed: session/API reads, source-separated analytics/no-data semantics, configuration status, ten workspace routes plus welcome, ranged WAVs, health/readiness and NULL demo phones. |
+| Complete workflow and recreation | `./scripts/check_persistence.sh` | Passed: create/process/language-review/approval/dispatch, three-language call audio, repeat/ack/callback/end events, independent database/audio markers and saved records surviving full container recreation. No volumes removed. |
+| Browser guided workflow | Start Demo → studio sample → process → review/play en/hi/kn samples → teacher checks/approval → dispatch → Hindi answer/audio → keyboard 1 → Overview notice filter | Passed. Saved notice showed **1 unique acknowledged / 3 recipients**, **33.3% delivery acknowledgement**, **1 answered / 3 started attempts**, **2 unresolved** and **one timed acknowledgement (about 12 seconds)** at the observed snapshot. Subsequent unanswered retries can change attempt rate; this is measured simulation, not a pilot result. |
+| Browser source/filter/detail behaviour | Simulated notice → live source; tracker announcement/Hindi filter; open evidence | Live scope showed no-data rates rather than fixture substitution. Filter returned the correct one of three rows. Timeline showed dialling/ringing/answer/acknowledge timestamps and disabled acknowledged redial. |
+| Desktop / mobile audit | All eleven screens at observed client widths **1650px**, **417px**, and final **360px** | Document client/scroll widths matched on every screen. Desktop dashboard and narrow settings screenshots inspected. Profile values stack fully; no horizontal overflow. Available Chromium console capture reported no errors. |
+| Keyboard | Native inputs/audio, language select, phone key 1, async detail Enter, Shift+Tab, Escape, mobile-menu Enter/Escape | Passed. Dialog focus wrapped to Done and restored to the exact originating delivery button after Escape. |
+| CSV verification | Unit serialization/formula tests and UI export action | Passed serialization and visible export feedback. Browser automation's download-completion wait timed out; the downloaded file/save location was not independently verified. |
+
+The first full backend run passed 127 tests but failed the new test's Ruff import grouping because the host invocation omitted the backend config. Imports were corrected with the repository config and the full script rerun successfully. Browser inspection exposed a missing section gap, truncated narrow profile fields and an async trigger focus loss; all were corrected and final builds/keyboard/width checks repeated. Final mode-safety review also excluded demo contacts from live eligibility, with a regression assertion and another passing full backend run. A post-recreation HTTP probe confirmed the browser-created sample still had three deliveries and its saved acknowledgement, while the same notice had zero live-eligible recipients. No required test/build/runtime failure remains. CSV download capture is a tooling verification limitation, recorded above.
+
+### Remaining limitations and next phase
+
+- Analytics is computed on demand for demonstration scale, with no date-range warehouse, historical enrollment snapshots or production throughput claim. Classroom outcomes use a single primary classroom; tracker classroom filters use the stored selected-target list. Those are different labelled views.
+- Current eligibility can change independently of past delivery rates. Unique acknowledged and unresolved people may overlap across notices. Mean time may have only one valid sample; the count is explicit, not statistically significant evidence of improvement.
+- Provider status reports configuration only. Real Twilio/Sarvam/Gemini connectivity, live calling, public callbacks and telecom onboarding remain unverified without approved external accounts; no provider was activated for this UI phase.
+- Bundled speech is labelled synthetic sample audio. Arbitrary notices still require manual/live translations and stored provider speech for calls; Wispr device dictation itself was not exercised. Native text entry remains supported.
+- If a teacher removes all eligible demo contacts, Start Demo explains the missing audience instead of mutating consent/enrollments. The normal seed has all three languages. Demo probing adds clearly fictional records to local history and preserves user data.
+- Browser checks cover the available Chromium environment, not full screen-reader or cross-browser certification. CSV file-save completion should be manually checked in the target judging browser.
+
+For Phase 8, follow the agreed scope and retain the keyless regression workflow. Useful next work includes reproducible CI/browser automation, richer operational follow-up/reconciliation, production identity/consent onboarding and deployment observability before enabling live traffic. Keep metric definitions stable or version changes explicitly.
+
+### Changed areas
+
+Frontend welcome/entry and guide; dashboard analytics; tracker filters/details/export; verification/studio/phone/settings refinements; shared typography/spacing and navigation; typed analytics/CSV helpers and tests. Backend insight repository/service/routes, response schemas, optional summary mode filter and tests. README, architecture, API/design documentation, AGENTS guidance and expanded smoke checks. Git records the exact file manifest.
+
+
 ## Phase 6 — persistent delivery, parent phone simulator and optional telephony
 
 Implemented on 28 November 2026. Prior teacher access, design, CRUD, extraction, verification and multilingual/audio preparation are preserved. This phase completes the keyless end-to-end demonstration. **Real telephone calling remains disabled by default and unverified.**

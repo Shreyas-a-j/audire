@@ -1,6 +1,6 @@
 # AUDIRE
 
-Voice-first school-to-parent communication for Indian schools. **Phases 1–6 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
+Voice-first school-to-parent communication for Indian schools. **Phases 1–7 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
 
 ## Start
 
@@ -31,7 +31,7 @@ The backend waits for PostgreSQL, takes a startup advisory lock, applies Alembic
 
 ## Persistent demonstration application
 
-Enter the teacher demo from the welcome page. All main screens are available through desktop or mobile navigation: Overview, Announcement studio, Verification, Classrooms, Parents, History, Delivery tracker, Parent phone simulator, and Settings.
+Press **Start Demo** on the welcome page for a persisted sample and step-by-step guide, or choose **Teacher dashboard** for the normal workspace. All main screens are available through desktop or mobile navigation: Overview, Announcement studio, Verification, Classrooms, Parents, History, Delivery tracker, Parent phone simulator, and Settings.
 
 Try the judge’s sample in the studio, process it, confirm the review checks, and save a demo approval. Processing extracts supported details with a local deterministic parser by default. Review every field, correct missing details, save verification to rerun checks, and confirm teacher approval. The language panel offers predefined translations and playable audio for the exact judge’s sample. Review and confirm English, Hindi and Kannada before final approval. Use the installed Wispr Flow app to dictate into the normal text field; AUDIRE does not record audio or use a Wispr API.
 
@@ -177,3 +177,12 @@ Real calling requires explicit enablement and onboarding confirmation, Twilio ac
 The public proxy forwards provider forms to signature-checked backend handlers without a teacher cookie. CallSid/account/sequence binding, unique events and short-lived signed media protect callbacks and audio. Timeouts, lost receipts or uncertain submissions become `reconcile`, never an automatic outbound POST replay. Existing-call termination is best effort; provider cancellation races and reconciliation tooling remain unfinished.
 
 No live account, callback hosting or telecom onboarding was available for this phase. HTTP request shapes, HMAC validation, DTMF events, safety gates and recovery were tested locally with mocked provider calls. Actual live outbound calls, Indian carrier acceptance, callback reachability and real keypad/audio behaviour are **unverified**. The keyless simulator and startup do not depend on them.
+
+
+## Guided demo and communication insights
+
+**Start Demo** opens a saved sample with up to three consented fictional recipients, one per supported language. It resumes an unfinished unchanged sample and never overwrites your own draft. In the guide: open studio → Process → review extracted facts and all required language/audio versions → teacher approval → queue simulation → answer on the parent phone → press 1 to acknowledge. Nothing is approved or dispatched automatically. If every demo contact has been opted out or all classrooms archived, AUDIRE explains that an eligible fictional contact is needed; it never resets consent for convenience.
+
+Overview measures stored activity with selectable **Simulated calls**, **Historical demo fixtures** and **Live provider calls**. The default simulated view cannot include the seed fixtures. Empty live activity shows unavailable rates, never invented pilot results. Denominators and sample counts accompany acknowledgement/answer rates and mean acknowledgement time; expand **How these metrics are counted** for details. Classroom bars attribute each delivery once to its notice's primary classroom; language bars use the pinned delivery language.
+
+Delivery tracker adds announcement, classroom-targeting, language, call/response and follow-up filters, live event timelines and filtered UTF-8 CSV export. The source is included in every export; formula-like spreadsheet values are escaped. Header progress and row-filter scope are labelled separately. Settings reports actual server configuration without returning keys or implying successful live connectivity. Real calling retains all Phase 6 restrictions and remains unverified.

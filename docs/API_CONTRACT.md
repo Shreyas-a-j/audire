@@ -1,4 +1,4 @@
-# API contract — v0.6 / Phase 6
+# API contract — v0.7 / Phase 7
 
 The FastAPI service is available at `http://backend:8000` inside the Compose application network. No backend host port is published. Next.js reaches it server-side through `BACKEND_URL`; browsers use the same-origin proxy at `/api/backend/*`. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) remain available inside that network.
 
@@ -473,3 +473,29 @@ Callbacks require live configuration, the documented default Twilio HMAC-SHA1 si
 REST submissions use the official Calls endpoint and return a CallSid; Gather handles DTMF and Play serves stored native-language audio. The English keypad prompt, public reachability, account provisioning, Indian telecom approval and actual outbound/keypad behaviour are **unverified** without a live account. `Record=false` requests no recording. A timed-out/uncertain submission is not replayed; `reconcile` needs operator inspection. Existing-call termination is best effort, and queued/ringing provider cancellation races remain unverified. No production auth or live dispatch path is exposed in the demonstration UI.
 
 Sources: [Calls API](https://www.twilio.com/docs/voice/api/call-resource), [Gather](https://www.twilio.com/docs/voice/twiml/gather), [Play](https://www.twilio.com/docs/voice/twiml/play), [signature validation](https://www.twilio.com/docs/usage/security).
+
+
+## Phase 7 guided demo, analytics and integration status
+
+All new endpoints require the existing school-scoped demonstration session and the fixed same-origin application proxy. No database migration, new worker or provider activation is introduced. Response schemas validate camelCase fields; errors keep the existing request-ID envelope.
+
+| Method and `/api/v1` path | Contract |
+| --- | --- |
+| `POST /demo/workflow` | Create or resume an exact sample draft with selected fictional consented recipients (up to one per en/hi/kn language) in an active classroom. Returns `AnnouncementOutput`. Teacher row locking serializes repeated starts. Resumes unarchived draft/review-required/approved/dispatching sample records; a completed/cancelled or source-edited sample starts a fresh record. Never overwrites teacher content, grants consent, processes, approves or dispatches automatically. No eligible contacts returns 422 `no_demo_recipients`. |
+| `GET /communication-analytics?mode=simulation&announcementId={uuid}` | Mode is `simulation` (default), `fixture` or `live`; no mixed/all mode. Optional notice is validated against the session teacher and school; unknown IDs return 404. Returns the snapshot defined below. |
+| `GET /integration-status` | Array of `{id,label,mode,detail}` for extraction, translation, speech, simulation and telephony. Modes are configured/demo/unavailable. Configured means settings exist, not connectivity verified. No secrets or provider network requests. |
+| `GET /delivery-summary?mode={mode}&announcementId={uuid}` | Existing contract gains optional mode filter. Omitting it preserves Phase 6 behaviour. Simulator and tracker specify a source. |
+
+Analytics returns `mode`, `summary` (Phase 6 count fields), `uniqueRecipients`, `uniqueAcknowledged`, `unresolvedRecipients`, nullable `acknowledgementRate`, `answeredAttempts`, `startedAttempts`, nullable `answerRate`, nullable `meanAcknowledgementSeconds`, `timedAcknowledgements`, and `classrooms` / `languages` arrays. Breakdown rows contain `{id,name,deliveries,acknowledged,rate}`. Rates are percentages rounded to one decimal. No denominator produces null, not a fabricated zero.
+
+Metric definitions are the source of truth:
+
+- **Eligible recipients**: distinct currently consented, actively enrolled parents in selected notice audiences. Without a notice filter, only notices with a delivery in the chosen mode contribute. Simulation eligibility requires fictional demo contacts; live eligibility also applies non-demo, activation and destination safety gates, so demo contacts never appear as live-eligible. This is current eligibility, not a rate denominator.
+- **Unique recipients / unique acknowledged**: distinct stored parent IDs across scoped deliveries / scoped acknowledged deliveries. Multiple notices or retries never inflate unique people.
+- **Acknowledgement rate**: acknowledged delivery records divided by all scoped delivery records, including failed/cancelled records. Across notices one parent can contribute several deliveries. This metric is intentionally separate from unique acknowledged people.
+- **Call answer rate**: attempts with answer timestamps divided by attempts with start timestamps, including retries. A queued job without a started attempt is excluded. No answer event establishes acknowledgement.
+- **Mean acknowledgement time**: mean nonnegative duration between a delivery's first started attempt and its explicit acknowledgement timestamp. Records missing either timestamp are excluded; `timedAcknowledgements` reports the valid sample count. One valid sample is permitted and labelled; this is descriptive, not an SLA or pilot improvement.
+- **Callback requests**: scoped deliveries with retained callback evidence, including a request before a later acknowledgement. **Unresolved recipients**: distinct parents with at least one scoped unacknowledged delivery. Counts can overlap with unique acknowledged people who have another unresolved notice.
+- **Classroom breakdown**: each delivery attributed once to its announcement's primary classroom, not a reconstructed historic enrollment. A multi-classroom announcement therefore does not multiply outcomes across classes. Labels state this limitation. **Language breakdown** uses the language pinned on the delivery, not a parent's changed preference.
+
+Analytics and tracker poll every two seconds. Counts are live database reads, not materialized pilot results; concurrent activity can change a subsequent snapshot. The tracker refines records by target classroom snapshot, language, call/response status and search. Header progress uses source and notice only; row-filter scope is explained separately. Filtering for answered includes acknowledged answered calls. Detail timelines refresh while open, show timestamped accepted/ignored events and preserve independent call/response state. Retry remains bounded by the existing server policy. CSV exports exactly the filtered rows with explicit mode, quoted UTF-8 values and spreadsheet-formula escaping; no phone fields or secrets are exported.

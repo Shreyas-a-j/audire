@@ -407,7 +407,7 @@ export function WorkspaceProvider({
                 },
               ),
             );
-          }, "Teacher approval saved to the school database. No calls have been placed."),
+          }, "Teacher approval saved. Dispatch remains a separate explicit action."),
         duplicateAnnouncement: (id) =>
           mutate(async () => {
             apply(
@@ -449,7 +449,7 @@ export function WorkspaceProvider({
                 body: JSON.stringify({ revision }),
               }),
             );
-          }, "Announcement cancelled. No calls have been placed."),
+          }, "Announcement cancelled. Delivery history is retained."),
         newDraft: () => freshDraft(),
         useSample: () => freshDraft(true),
         savePreferences: (preferences) => {

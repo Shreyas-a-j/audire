@@ -89,7 +89,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   }, [pathname]);
-  const current = navigation.find((item) => item.href === pathname);
+  const current =
+    pathname === "/demo"
+      ? { label: "Guided demo" }
+      : navigation.find((item) => item.href === pathname);
   const teacher = snapshot.summary?.teacher_name ?? "Demonstration teacher";
   const nav = (
     <nav aria-label="Main navigation">
@@ -166,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LogOut size={17} aria-hidden="true" />
             Welcome screen
           </Link>
-          <p className="phase-label">AUDIRE · Phase 06 / 09</p>
+          <p className="phase-label">AUDIRE · Phase 07 / 09</p>
         </div>
       </aside>
       <div className="workspace-body">

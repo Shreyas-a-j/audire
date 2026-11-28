@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import {
   AudioLines,
   Database,
-  Languages,
   RefreshCw,
   Save,
   Server,
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import ProviderStatus from "../provider-status";
 import { useWorkspace } from "../workspace-provider";
 import {
   Button,
@@ -190,17 +190,6 @@ export default function Settings() {
             }
           >
             <div className="integration-list">
-              <div>
-                <Languages size={18} aria-hidden="true" />
-                <span>
-                  <strong>Translation & audio</strong>
-                  <small>
-                    Bundled samples/manual editing available. Sarvam
-                    configuration and actual source shown per review.
-                  </small>
-                </span>
-                <span className="status status-neutral">Available</span>
-              </div>
               {[
                 {
                   title: "AUDIRE backend",
@@ -232,32 +221,8 @@ export default function Settings() {
                 </span>
                 <span className="status status-neutral">External tool</span>
               </div>
-              <div>
-                <Languages size={18} aria-hidden="true" />
-                <span>
-                  <strong>Announcement extraction</strong>
-                  <small>
-                    Local parser available; actual provider shown per review
-                  </small>
-                </span>
-                <span className="status status-neutral">Available</span>
-              </div>
-              {["Telephony & callbacks"].map((title) => (
-                <div key={title}>
-                  <Languages size={18} aria-hidden="true" />
-                  <span>
-                    <strong>{title}</strong>
-                    <small>
-                      PostgreSQL worker and parent simulator available; live
-                      Twilio requires server activation and is unverified
-                    </small>
-                  </span>
-                  <span className="status status-neutral">
-                    Simulation ready
-                  </span>
-                </div>
-              ))}
             </div>
+            <ProviderStatus />
           </Panel>
           <Notice title="Credentials stay on the server.">
             Gemini extraction is optional and configured on the server. Local

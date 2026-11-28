@@ -13,13 +13,28 @@ export function DemoEntry({ secondary = false }: { secondary?: boolean }) {
     try {
       const response = await fetch("/api/backend/demo/session", {
         method: "POST",
+        signal: AbortSignal.timeout(10000),
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
       const data = await response.json();
       if (!response.ok)
         throw new Error(data.error?.message ?? "Demo access is unavailable.");
-      router.push("/dashboard");
+      if (secondary) router.push("/dashboard");
+      else {
+        const sample = await fetch("/api/backend/demo/workflow", {
+          method: "POST",
+          signal: AbortSignal.timeout(10000),
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        const workflow = await sample.json();
+        if (!sample.ok)
+          throw new Error(
+            workflow.error?.message ?? "The sample could not be loaded.",
+          );
+        router.push(`/demo?id=${workflow.id}`);
+      }
       router.refresh();
     } catch (reason) {
       setError(
@@ -38,10 +53,10 @@ export function DemoEntry({ secondary = false }: { secondary?: boolean }) {
         disabled={pending}
       >
         {pending
-          ? "Opening teacher demo…"
+          ? "Loading demonstration…"
           : secondary
-            ? "Explore the demo"
-            : "Enter teacher demo"}
+            ? "Teacher dashboard"
+            : "Start Demo"}
         <ArrowRight size={16} aria-hidden="true" />
       </Button>
       {error && (

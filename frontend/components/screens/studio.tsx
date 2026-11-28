@@ -178,7 +178,7 @@ export default function Studio({
           <span>2</span>Verify details
         </li>
         <li>
-          <span>3</span>Demo approval
+          <span>3</span>Teacher approval
         </li>
       </ol>
       {loadError && (
@@ -421,7 +421,7 @@ export default function Studio({
           </div>
           <div className="studio-actions">
             <p>
-              <span className="keyboard-key">Next</span>Review every detail
+              <span className="keyboard-key">Next</span> Review every detail
               before approval.
               <br />
               <span className="muted">

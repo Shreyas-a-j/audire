@@ -1,4 +1,4 @@
-# AUDIRE architecture — Phases 1–6
+# AUDIRE architecture — Phases 1–7
 
 ## Runtime and boundaries
 
@@ -169,3 +169,12 @@ Submission uses a committed `submitting` marker before the external request. Cra
 The separate fixed Next.js `/api/telephony/twilio/*` proxy forwards signed forms, not demo cookies. FastAPI checks the configured exact public URL/form HMAC-SHA1 signature, account and bound CallSid; callback requests are disabled by default. Forms and bodies are bounded. Audio uses a per-attempt HMAC-SHA256 URL expiring in 15 minutes and checks current answered-call eligibility. Signed media permits Twilio playback without exposing the teacher cookie or accepting arbitrary file paths. No recordings are requested. A compromised provider token remains security-sensitive and must be rotated operationally.
 
 Dashboard, delivery tracker and simulator poll every two seconds with bounded requests and no overlapping fetches. Last persisted data remains visible on polling errors. Counts preserve answered versus acknowledged and distinguish callback/follow-up work; no simulated percentage or frontend-only status mutation is used. Polling and per-announcement locking are suitable for this demo scale; production throughput, reconciliation UI, retention, observability and authenticated school access are later work.
+
+
+## Phase 7 presentation and communication insights
+
+The existing application boundaries, database schema, Compose topology and delivery reducer are retained. `InsightRepository` supplies scoped reads and teacher locking; `InsightService` composes existing delivery policy/summary with read-only measurements. API schemas validate analytics and configuration-status output. Metrics are computed from PostgreSQL Delivery/CallAttempt timestamps and explicit acknowledgement evidence; simulation, immutable historical fixtures and live-provider activity are separate selectable datasets. Denominators, time-sample rules and primary-classroom attribution are defined in `API_CONTRACT.md`. These demo-scale reads are not a warehouse or historical enrollment reconstruction.
+
+Start Demo explicitly starts the demo session, then creates/resumes a persisted sample draft and opens `/demo?id=...`. It does not mutate the teacher's active draft or auto-approve. The guide links to the existing studio/review/dispatch/phone screens with the saved ID. A teacher row lock serializes double starts without a new table or fixture. Current classroom/consent data supplies up to three fictional language-specific recipients; missing all eligible contacts yields an actionable error, rather than silently re-granting consent. Source changes, completion or cancellation lead the next Start Demo to a new sample, preserving history.
+
+The dashboard replaces duplicated mixed-source counters with one defined analytics view, accessible labelled breakdown bars and explicit no-data states. The tracker keeps dispatch controls separate from read/filter scope; it adds search, source/announcement/classroom/language/status filters, timestamped polling event detail, bounded retry guidance and safe CSV export. Provider status exposes only configuration categories; it never probes a vendor or returns credentials. Native fields/audio/dialogs remain the interaction primitives. Wispr Flow is still an external tool typing into the editor, not an AUDIRE recording integration.

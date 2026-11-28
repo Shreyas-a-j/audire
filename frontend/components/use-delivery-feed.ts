@@ -2,12 +2,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../lib/api-client";
 import type { DeliveryRecord, DeliverySummary } from "../lib/delivery-types";
-export function useDeliveryFeed(announcementId = "", includeRecords = true) {
+export function useDeliveryFeed(
+  announcementId = "",
+  includeRecords = true,
+  mode = "",
+) {
   const [records, setRecords] = useState<DeliveryRecord[]>([]),
     [summary, setSummary] = useState<DeliverySummary | null>(null),
     [loading, setLoading] = useState(true),
     [error, setError] = useState(""),
     [tick, setTick] = useState(0);
+  useEffect(() => {
+    setRecords([]);
+    setSummary(null);
+    setError("");
+  }, [announcementId, mode]);
   useEffect(() => {
     let active = true,
       inFlight = false;
@@ -28,10 +37,13 @@ export function useDeliveryFeed(announcementId = "", includeRecords = true) {
           includeRecords
             ? apiRequest<DeliveryRecord[]>(`/deliveries${query}`, { signal })
             : Promise.resolve([]),
-          apiRequest<DeliverySummary>(`/delivery-summary${query}`, { signal }),
+          apiRequest<DeliverySummary>(
+            `/delivery-summary${query}${mode ? `${query ? "&" : "?"}mode=${mode}` : ""}`,
+            { signal },
+          ),
         ]);
         if (active) {
-          setRecords(latest);
+          setRecords(mode ? latest.filter((row) => row.mode === mode) : latest);
           setSummary(counts);
           setError("");
         }
@@ -54,7 +66,7 @@ export function useDeliveryFeed(announcementId = "", includeRecords = true) {
       controller.abort();
       clearInterval(interval);
     };
-  }, [announcementId, includeRecords, tick]);
+  }, [announcementId, includeRecords, mode, tick]);
   const refresh = useCallback(() => setTick((value) => value + 1), []);
   const update = useCallback(
     (record: DeliveryRecord) =>

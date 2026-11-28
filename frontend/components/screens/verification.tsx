@@ -199,7 +199,7 @@ export default function Verification({ initialId }: { initialId?: string }) {
         <li>
           <span>1</span>Compose
         </li>
-        <li aria-current="step">
+        <li aria-current={approved ? undefined : "step"}>
           <span>2</span>Verify details
         </li>
         <li>
@@ -252,15 +252,32 @@ export default function Verification({ initialId }: { initialId?: string }) {
               {activeAnnouncement.processingData.extracted.ambiguous.join(" ")}
             </Notice>
           )}
-          {activeAnnouncement.processingData.checks.map((check, i) => (
-            <Notice
-              key={i}
-              variant={check.status === "failed" ? "warning" : "info"}
-              title={`${check.name}: ${check.status} · deterministic`}
-            >
-              {check.message}
-            </Notice>
-          ))}
+          {activeAnnouncement.processingData.checks
+            .filter((check) => check.status === "failed")
+            .map((check, i) => (
+              <Notice
+                key={i}
+                variant="warning"
+                title={`${check.name}: needs correction`}
+              >
+                {check.message}
+              </Notice>
+            ))}
+          <details className="metric-definitions">
+            <summary>
+              All deterministic source checks (
+              {activeAnnouncement.processingData.checks.length})
+            </summary>
+            {activeAnnouncement.processingData.checks.map((check, i) => (
+              <Notice
+                key={i}
+                variant={check.status === "failed" ? "warning" : "info"}
+                title={`${check.name}: ${check.status} · deterministic`}
+              >
+                {check.message}
+              </Notice>
+            ))}
+          </details>
         </Panel>
       )}
       <div className="verification-grid">

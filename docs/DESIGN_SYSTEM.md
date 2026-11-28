@@ -1,4 +1,4 @@
-# AUDIRE interface system — Phase 6
+# AUDIRE interface system — Phase 7
 
 ## Direction
 
@@ -28,7 +28,8 @@ Native `<dialog>` supplies modal focus containment and Escape behavior; opening 
 | Route | Screen |
 | --- | --- |
 | `/` | Welcome and demonstration teacher entry |
-| `/dashboard` | Backend demo communication statistics and recent announcements |
+| `/dashboard` | Defined persisted analytics by source/notice, accessible classroom/language breakdowns, guided demo entry and recent notices |
+| `/demo?id=...` | Saved sample guide with explicit steps and direct links to the existing workflow |
 | `/studio` | Announcement composition, audience, priority, save/process controls |
 | `/verification` | Event/number/date checks, language comparison, demo approval |
 | `/classrooms` | Persistent classroom search/filter, create/edit/archive, enrolled-parent dialogs and compose-for-class links |
@@ -73,3 +74,14 @@ The simulator extends the existing paper/forest design, with a contained phone p
 No screen changes status optimistically. Busy controls prevent duplicate actions, backend ignored-event reasons explain races, and two-second polling refreshes saved results. Delivery progress uses readable status labels and eight compact statistics; callbacks, answered-unacknowledged and acknowledged remain distinct. Error notices retain the last saved snapshot. The delivery details dialog exposes attempt history and accepted/ignored event evidence; retry is server bounded. A link after approval opens explicit dispatch controls, then the simulator. All live controls remain absent from the demo phone workflow.
 
 Check the simulator at narrow and desktop widths, keyboard 1/2/3, native playback, refresh persistence, empty queues, ignored/stale actions, and dashboard polling. For the exact judge sample all three languages have offline audio. Arbitrary notices need manually prepared translations and stored provider audio before dispatch; browser voice preview is not a stored call asset.
+
+
+## Phase 7 presentation and audit findings
+
+The paper/forest identity, editorial heading font, native fields, cards and modal primitives are retained. Welcome explains teacher dictation, teacher verification, multilingual phone preparation and parent keypad acknowledgement. Primary **Start Demo** loads/resumes an unapproved sample; **Teacher dashboard** remains separate. The guide uses a numbered sequence, saved status and a primary action for the saved stage; no progress completion is invented.
+
+The screen audit covered welcome, overview, studio, verification, classrooms, parents, history, delivery tracker, phone and settings. Changes address stale Phase 2 copy/phase labels, repeated dashboard counts, mixed activity sources, missing tracker filters/timestamps, tiny settings text, a missing section gap, truncated narrow-screen profile fields and async-dialog focus loss. Existing roster/history components already supplied labelled fields, loading, empty/error states, modal actions and responsive rows; they were retained. The tracker keeps call and response columns and makes all source labels explicit. Simulated phone headers distinguish incoming, connected and ended states.
+
+All metrics disclose denominators and no-data rates. Use visible numeric labels alongside decorative bars; color is never the only encoding. Do not introduce unsupported improvement/pilot claims. Search/row filters and summary scopes are explained where they differ. Provider statuses say configured/unverified, demonstration or unavailable; external Wispr setup is not misrepresented as detected. Source-check details use progressive disclosure while failed checks remain visible. CSV exports preserve the filter source and neutralize spreadsheet formulas.
+
+When opening an async delivery detail, keep its trigger focusable while fetching, reject repeated activation and disable other row requests. Native dialog Escape/Tab containment and trigger restoration must remain usable. At narrow widths profile fields stack, controls wrap and readable metadata replaces 9px provider descriptions. Test all screens at narrow and desktop widths, keyboard entry/keypad/dialogs, no-data live analytics, filtered history and the full saved sample workflow.
