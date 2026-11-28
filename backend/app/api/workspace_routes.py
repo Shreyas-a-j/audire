@@ -191,8 +191,12 @@ def cancel_announcement(
 
 
 @router.get("/deliveries", response_model=list[DeliveryOutput])
-def deliveries(session: Database, teacher: Actor) -> list[dict]:
-    return WorkspaceService(session, teacher).deliveries()
+def deliveries(
+    session: Database, teacher: Actor, settings: Configuration, announcementId: UUID | None = None
+) -> list[dict]:
+    from app.services.delivery import DeliveryService
+
+    return DeliveryService(session, teacher, settings).list(announcementId)
 
 
 @router.get("/announcements/{identifier}/translations", response_model=LanguagePreparationOutput)

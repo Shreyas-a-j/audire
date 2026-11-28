@@ -89,7 +89,7 @@ else:
     assert approved["status"] == "approved" and approved["review"]["approvedAt"]
     assert api(path)["status"] == "approved"
     api(path + "/process", "POST", {"revision": approved["revision"]}, 409)
-    assert len(api("/deliveries")) == state["deliveryCount"], "Approval must not create call jobs"
+    assert not any(row["announcementId"] in {draft["id"], state["evidence"]["id"]} for row in api("/deliveries")), "Approval alone must not create call jobs"
     parent_body = {**state["parentBody"], "consent": "revoked"}
     api("/parents/" + parent["id"], "PATCH", parent_body)
     duplicate = api(path + "/duplicate", "POST", {}, 201)

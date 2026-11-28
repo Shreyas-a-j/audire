@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AUDIRE · School to home, in every language",
   description:
-    "A voice-first school communication platform. Phase 2 interface demonstration.",
+    "Voice-first school notices, reviewed multilingual announcements and explicit parent acknowledgements. A safe interactive demonstration.",
 };
 
 export default function RootLayout({

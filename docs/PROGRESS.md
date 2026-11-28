@@ -1,5 +1,167 @@
 # AUDIRE implementation progress
 
+## Phase 9 — final release engineering and submission validation
+
+Completed locally on **28 November 2026**. No new product feature, migration, live activation or license change. README rewritten for judges with the required tagline, clone/start instructions, workflow, external Wispr role, capability/provenance table, real screenshots, architecture/stack, optional settings, privacy and limitations. Added DEMO_GUIDE.md with exact keyless sample, alternate outcomes and narration script (no recorded video), RELEASE_NOTES.md, SUBMISSION_CHECKLIST.md, third-party notices and installed dependency license inventory.
+
+Inspected/preserved four-service Compose, frontend 0.0.0.0:3000 internal binding with localhost host exposure, database readiness, automatic migrations/idempotent seed and persistent PostgreSQL/audio volumes. npm lockfile and pinned Python requirements retained; standalone frontend runtime excludes Playwright, TypeScript/build cache, and neither runtime needs a browser/synthesizer. Added optional no-cache release rehearsal and actual container-network binding probe. Expanded ignore rules for credentials/private keys/local database artifacts; no unnecessary tracked temporary artifacts found; all twelve licensed demo WAVs retained.
+
+Actual new results: **135 backend tests passed in 32.38s**, migrations/drift/reversal/Ruff passed; **35 frontend tests passed**, npm install/typecheck/build passed; explicit no-cache isolated Docker build/startup without .env/keys passed, all four services healthy; **6 Playwright tests passed in 24.6s**, **1 saved-state test passed in 1.5s** after full container recreation. Multilingual audio/keypad/approval/dashboard, consent, duplicate/stale events, canonical draft refresh, keyboard/responsive, independent database/audio markers and real database-outage recovery passed. Repeated extraction evaluation: **63/66 fields, 25 notices, 25/25 warning matches, three retained misses**. Commands, source-tree identity and evidence paths are in the Phase 9 QA_REPORT.md addendum. Original user volumes preserved; final default Compose validation/startup/smoke passed with all four services healthy.
+
+Current production source count: **106 files / 16,686 physical / 16,064 nonblank lines**, excluding dependencies, generated files, lockfiles, tests, migrations, assets, docs and scripts. No code/history inflation. Dependency review covers installed package metadata, not an exhaustive OS-image/legal audit. No project-wide license selected; owner must confirm submission terms.
+
+**Local fictional demo release validated; publication remains outstanding.** GitHub metadata verified the origin repository public, but remote main at inspection was f530b30028a764985542724ea8b6c3a1ebc9eee9 and lacked .env.example plus QA/demo/release/checklist documents. No push, merge or visibility change was made. Publish/review/merge the release branch, verify its published SHA, repeat the README clone/start/guide and submit the URL/SHA. Optional video must actually be recorded/uploaded if required. The checklist records these owner actions explicitly.
+
+All Phase 8 production/live limits remain: shared demo access is not production identity, optional Gemini/Sarvam/Twilio connectivity/real calling and Wispr device input are unverified, arbitrary keyless languages/audio are limited, and production consent onboarding/retention/backups/rate limits/monitoring are unfinished. Historical credentials were owner-confirmed revoked; examples stay blank. Verified live integrations: **none**. No pilot improvement or production-ready claim is made.
+
+## Phase 8 — independent quality and security audit
+
+Audited on **28 November 2026**, starting at `9fcf051`. Feature scope remains frozen. The earlier phase records below are historical; the independently repeated evidence, failures, severity classifications and provider limits are recorded in [QA_REPORT.md](QA_REPORT.md).
+
+### Corrections and verification infrastructure
+
+- Removed committed Gemini/Sarvam values from `.env.example`. The owner confirmed both old keys were revoked; provider-side revocation was not independently checked. Historical objects remain in Git and must never be reused. Blank credential tests and a value-free repository audit guard prevent accidental example reuse.
+- Restricted the password-free shared workspace to localhost: Compose binds `127.0.0.1:3000`, and the application proxy rejects remote/rebinding Host names and cross-origin mutations. Added bounded streamed request reads, invalid UTF-8 rejection and basic framing/MIME/referrer/permission headers. No production authentication claim is made.
+- Fixed startup from a restrictive-permission checkout: root-owned Python files now receive read/traverse permissions for the unprivileged runtime, without granting source write access. Kept the QA archive under umask 077 so this remains tested.
+- Fixed saved drafts opened through classroom composition links: after a successful database save, the studio URL identifies the saved announcement instead of retaining the new-draft classroom initializer. Refresh must reopen that record, not clear the editor.
+- Added eight backend security/failure test cases, four frontend unit security tests, and Playwright coverage for real teacher/roster/draft/verification/audio/delivery/analytics/security workflows. Kept explicit answer/acknowledgement separation, duplicate/stale-event assertions, consent filtering and measured WAV playback.
+- Added `scripts/qa_fresh.sh`: private source archive, independent project/images/database/audio volumes, no `.env`, empty credentials, real port 3000, full container recreation, saved browser-session/record checks and database-outage recovery. Only the original frontend is briefly stopped/restored; original persistent volumes are untouched. E2E writes require the isolated-test flag. Evidence/session files and nested dotenv files are excluded from source/build artifacts.
+
+### Actual results
+
+| Verification | Result |
+| --- | --- |
+| Initial independent backend baseline | `./scripts/test.sh`: **127 passed in 29.00s**. |
+| Expanded backend regression | `./scripts/test.sh`: **135 passed in 38.68s**, no migration drift, downgrade/base/upgrade and Ruff passed; 59 files already formatted. Dedicated tmpfs PostgreSQL only. |
+| Frontend install/unit/types/build | `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, `npm run build --prefix frontend`: passed; **35 unit tests**, zero failures/skips. |
+| Keyless fresh-stack browser and persistence rehearsal | Final repeated rehearsal: **6 passed in 20.8s**, then **1 saved-state test passed in 1.4s after full container recreation**; fresh 1-school/1-teacher/3-class/30-parent seed, three-language WAV/keypad flow, consent-filtered roster/draft refresh, saved-record URL, mobile keyboard focus, database/audio markers and database-outage HTTP 200/readiness 503/recovery passed. Exact evidence paths and earlier failures are in QA_REPORT.md. |
+| Default-stack startup/smoke | `docker compose config --quiet`, `docker compose up --build -d --wait --wait-timeout 180`, `./scripts/smoke.sh`: passed without `.env` or keys; four services healthy, schema still `0005_delivery`. No schema migration was needed. |
+| Extraction evaluation | **25 notices; 63/66 exact labeled-field matches (95.45%); 25/25 warning-detection matches. Three extraction misses remain**: picnic type, month-first date and spelled-out INR amount. Small English corpus including null labels, not general NLP accuracy. |
+| Dependency/advisory checks | `npm audit --prefix frontend --json`: zero known advisories including dev dependencies. `pip-audit -r backend/requirements.txt --no-deps --disable-pip`: zero known advisories across 22 runtime dependencies. No OS-image scan or full penetration test. |
+| Submission/history/source inspection | Root Compose/env example and localhost AUDIRE verified. Baseline already contained **15,975 nonblank production lines** across 105 files, excluding dependencies/generated files/lockfiles/tests/migrations/assets/docs/scripts. Eight meaningful pre-audit commits inspected; history not manufactured or rewritten. |
+
+Failures were retained rather than hidden: an initial registry timeout, a genuine restrictive-permission startup defect and several browser harness selector/navigation/hydration races preceded passing checks. An added refresh assertion later exposed the classroom-initializer defect described above. The complete attempt/results ledger is in QA_REPORT.md; no failed test was skipped or weakened.
+
+### Remaining limitations / Phase 9
+
+Local fictional demonstration readiness is the target. Production school data/public exposure is blocked on real authentication/tenant roles, deployment TLS/security controls, consent onboarding, rate limits, monitoring, backups/restore, retention policy and operational review. Shared demo access is deliberately not production identity.
+
+Optional Gemini/Sarvam/Twilio connectivity, live calls, public signed callbacks/media and Indian telecom onboarding remain **unverified**. Live submission/cancellation reconciliation, English keypad prompts and signed-media token log redaction need separate attention before live use. Credentials alone never enable calling; seeded contacts remain non-dialable. Keyless samples/manual translations are honestly labelled, arbitrary announcements still require manual/live language preparation and stored audio before calls, and the parser has the measured unsupported cases above. Cross-browser/screen-reader/actual Wispr device checks and load/OS-image scans remain outside the demonstrated results. Legacy placeholder helpers are isolated from active persistent workflows.
+
+For Phase 9, package the local judge instructions and reproducible QA/CI around the existing workflow. Retain metric denominators, sample provenance, consent/revision safeguards and explicit simulation labels. Do not enable production/live traffic as a submission shortcut.
+
+## Phase 7 — guided experience, UI refinement and communication analytics
+
+Implemented on 28 November 2026. The paper/forest identity and existing teacher, roster, extraction, language/audio and delivery workflows are preserved. There is no new deployed service, schema migration or Compose topology change. Live calls remain disabled by default and unverified.
+
+### Completed improvements and UI audit
+
+| Screen | Audit result and changes |
+| --- | --- |
+| Welcome | Replaced stale interface/Phase 1 copy with a concrete teacher-to-parent explanation, external Wispr instructions, multilingual preparation and keypad acknowledgement. Primary **Start Demo**, separate **Teacher dashboard**, explicit fictional/simulation labels. |
+| Guided demo (new `/demo?id=...`) | Saved sample, recipient selection and four linked steps into existing studio, verification, tracker and phone. Current saved stage gets the primary action. No automatic processing, approval or dispatch. |
+| Dashboard | Replaced repeated mixed-source statistics with one defined analytics view, source/notice filters, no-data states, count/time denominators and labelled classroom/language bars. Guided entry remains available. |
+| Studio | Consistent teacher-approval step label, readable next-action spacing, dated sample/audience already loaded through the guide. Existing native dictation editor/save/process validation retained. |
+| Verification | Failed source checks remain visible; full deterministic evidence is progressively disclosed. Original/extracted facts, translation comparisons, native audio and explicit language/final review remain intact. |
+| Classrooms / Parents / History | Inspected existing loading/error/empty states, labelled controls, filters, dialogs, archival/history actions and responsive rows. Working components retained; all three passed final width checks. |
+| Delivery tracker | Explicit source and announcement scope, classroom targeting/language/search/call-or-response filters, saved source/translation detail, live timestamped event timeline, next follow-up guidance, bounded retry feedback and filtered UTF-8 CSV export. Answered filtering includes acknowledged answered calls. |
+| Parent phone | Incoming/connected/ended header reflects saved call state, always labelled simulation. Summary restricted to simulation. Keypad/audio backend behaviour unchanged. |
+| Settings | Server-derived provider categories, no secrets or connectivity claims. Larger readable provider metadata, wrapping statuses and stacked profile fields on narrow screens. |
+| Shared navigation/accessibility | Guided-page breadcrumb, updated phase labels, sensible loading/error feedback, spacing and native semantic controls. Fixed async-detail trigger disabling so Escape restores focus; retry errors display inside the open modal. Mobile navigation remains keyboard usable. |
+
+Start Demo creates/resumes a teacher-scoped exact sample under a row lock. It selects up to one currently consented fictional parent per available supported language in an active classroom. Repeated starts return the same unfinished sample. Edited/completed/cancelled samples remain historical; a subsequent start creates a new draft. If all eligible contacts are absent, an actionable error replaces any consent-reset shortcut. No credentials or configuration are needed on the normal seeded stack.
+
+Analytics uses persisted deliveries, attempts and explicit acknowledgement timestamps. `simulation`, `fixture` and `live` are separate datasets; there is no mixed mode. Unique acknowledged people, delivery acknowledgement rate, attempt answer rate, mean acknowledgement duration with sample count, callbacks, unresolved people and primary-classroom/language breakdowns are implemented. Exact denominators, overlapping-count semantics and classroom attribution limits live in `API_CONTRACT.md`; zero denominators return null. Live eligibility also enforces non-demo/activation/destination gates; selecting a simulated notice in live mode cannot label its demo parents as live-eligible. No pilot/improvement percentages are invented. New read-only analytics/configuration endpoints and an idempotent sample endpoint follow the existing route → service → repository boundaries and typed response schemas.
+
+### Actual verification results
+
+| Check | Executed command / method | Actual result |
+| --- | --- | --- |
+| Backend regression, analytics and sample tests | `./scripts/test.sh` | **127 passed in 23.63s**; migration drift check and full downgrade/upgrade passed; Ruff passed, 58 files formatted. Six new tests cover known fixture denominators, source isolation/null rates, real answer-versus-ack timing, distinct people across notices, scoped reads, sample persistence/idempotency/non-overwrite and secret-free status. |
+| Frontend dependency installation | `npm ci --prefix frontend` | Passed; zero reported vulnerabilities. |
+| Frontend behaviour | `npm run test --prefix frontend` | **31 passed**, zero failures; no-data presentation, CSV quoting/formula protection and source/proxy policy added. |
+| Type checking | `npm run typecheck --prefix frontend` | Passed. |
+| Production build | `npm run build --prefix frontend` | Passed, including the guided demo and all existing routes. |
+| Compose configuration/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env` or keys; four application services healthy on port 3000, schema remains `0005_delivery`. |
+| HTTP smoke | `./scripts/smoke.sh` | Passed: session/API reads, source-separated analytics/no-data semantics, configuration status, ten workspace routes plus welcome, ranged WAVs, health/readiness and NULL demo phones. |
+| Complete workflow and recreation | `./scripts/check_persistence.sh` | Passed: create/process/language-review/approval/dispatch, three-language call audio, repeat/ack/callback/end events, independent database/audio markers and saved records surviving full container recreation. No volumes removed. |
+| Browser guided workflow | Start Demo → studio sample → process → review/play en/hi/kn samples → teacher checks/approval → dispatch → Hindi answer/audio → keyboard 1 → Overview notice filter | Passed. Saved notice showed **1 unique acknowledged / 3 recipients**, **33.3% delivery acknowledgement**, **1 answered / 3 started attempts**, **2 unresolved** and **one timed acknowledgement (about 12 seconds)** at the observed snapshot. Subsequent unanswered retries can change attempt rate; this is measured simulation, not a pilot result. |
+| Browser source/filter/detail behaviour | Simulated notice → live source; tracker announcement/Hindi filter; open evidence | Live scope showed no-data rates rather than fixture substitution. Filter returned the correct one of three rows. Timeline showed dialling/ringing/answer/acknowledge timestamps and disabled acknowledged redial. |
+| Desktop / mobile audit | All eleven screens at observed client widths **1650px**, **417px**, and final **360px** | Document client/scroll widths matched on every screen. Desktop dashboard and narrow settings screenshots inspected. Profile values stack fully; no horizontal overflow. Available Chromium console capture reported no errors. |
+| Keyboard | Native inputs/audio, language select, phone key 1, async detail Enter, Shift+Tab, Escape, mobile-menu Enter/Escape | Passed. Dialog focus wrapped to Done and restored to the exact originating delivery button after Escape. |
+| CSV verification | Unit serialization/formula tests and UI export action | Passed serialization and visible export feedback. Browser automation's download-completion wait timed out; the downloaded file/save location was not independently verified. |
+
+The first full backend run passed 127 tests but failed the new test's Ruff import grouping because the host invocation omitted the backend config. Imports were corrected with the repository config and the full script rerun successfully. Browser inspection exposed a missing section gap, truncated narrow profile fields and an async trigger focus loss; all were corrected and final builds/keyboard/width checks repeated. Final mode-safety review also excluded demo contacts from live eligibility, with a regression assertion and another passing full backend run. A post-recreation HTTP probe confirmed the browser-created sample still had three deliveries and its saved acknowledgement, while the same notice had zero live-eligible recipients. No required test/build/runtime failure remains. CSV download capture is a tooling verification limitation, recorded above.
+
+### Remaining limitations and next phase
+
+- Analytics is computed on demand for demonstration scale, with no date-range warehouse, historical enrollment snapshots or production throughput claim. Classroom outcomes use a single primary classroom; tracker classroom filters use the stored selected-target list. Those are different labelled views.
+- Current eligibility can change independently of past delivery rates. Unique acknowledged and unresolved people may overlap across notices. Mean time may have only one valid sample; the count is explicit, not statistically significant evidence of improvement.
+- Provider status reports configuration only. Real Twilio/Sarvam/Gemini connectivity, live calling, public callbacks and telecom onboarding remain unverified without approved external accounts; no provider was activated for this UI phase.
+- Bundled speech is labelled synthetic sample audio. Arbitrary notices still require manual/live translations and stored provider speech for calls; Wispr device dictation itself was not exercised. Native text entry remains supported.
+- If a teacher removes all eligible demo contacts, Start Demo explains the missing audience instead of mutating consent/enrollments. The normal seed has all three languages. Demo probing adds clearly fictional records to local history and preserves user data.
+- Browser checks cover the available Chromium environment, not full screen-reader or cross-browser certification. CSV file-save completion should be manually checked in the target judging browser.
+
+For Phase 8, follow the agreed scope and retain the keyless regression workflow. Useful next work includes reproducible CI/browser automation, richer operational follow-up/reconciliation, production identity/consent onboarding and deployment observability before enabling live traffic. Keep metric definitions stable or version changes explicitly.
+
+### Changed areas
+
+Frontend welcome/entry and guide; dashboard analytics; tracker filters/details/export; verification/studio/phone/settings refinements; shared typography/spacing and navigation; typed analytics/CSV helpers and tests. Backend insight repository/service/routes, response schemas, optional summary mode filter and tests. README, architecture, API/design documentation, AGENTS guidance and expanded smoke checks. Git records the exact file manifest.
+
+
+## Phase 6 — persistent delivery, parent phone simulator and optional telephony
+
+Implemented on 28 November 2026. Prior teacher access, design, CRUD, extraction, verification and multilingual/audio preparation are preserved. This phase completes the keyless end-to-end demonstration. **Real telephone calling remains disabled by default and unverified.**
+
+### Completed functionality
+
+- Revision-pinned delivery orchestration revalidates current teacher approval, deterministic source checks, reviewed/approved required-language versions, stored audio, current granted consent, active classroom/enrollment and recipient selection. All batch checks precede commit; duplicate dispatch returns the same records. Demo contacts can only enter simulation and have no dialable phone numbers.
+- Persistent PostgreSQL `DeliveryJob` queue and separate worker service; no Redis. Migration `0005_delivery` adds job/event tables, composite tenant/attempt constraints, delivery modes, callback evidence and attempt sequence/repeat counters. Four-service Compose starts without `.env` or keys, with shared persistent audio and worker database-cycle heartbeat health checks.
+- Distinct pending/dialling/ringing/answered/acknowledged/callback/no-answer/declined/failed/cancelled presentation, with transport and acknowledgement stored separately. Individual attempts retain chronology. Answer/end never acknowledge. Explicit key 1 saves a ParentResponse; key 2 saves repeat evidence; key 3 saves callback evidence without acknowledgement.
+- Mandatory interactive **Parent phone simulator**: select actual queued notice and fictional parent, answer/decline, play the saved English/Hindi/Kannada language WAV, use keypad or keyboard 1/2/3, end unacknowledged, or exercise no-answer/failure paths. All actions use backend events, not local status animation. Provenance and simulation labels remain explicit.
+- Two-second polling on dashboard, tracker and simulator, with bounded non-overlapping requests and last-data error notices. Eight progress measures cover current eligible recipients, acknowledgements, answered/unacknowledged, unanswered/declined, failure, callback, follow-up and active work. Tracker provides per-attempt/event detail and bounded retry.
+- Transactional row locks, refreshed ORM reads, unique event IDs, expected sequences, provider sequences and attempt binding protect duplicate/stale events and acknowledgement monotonicity. Accepted and ignored events persist. Current consent/enrollment/language policy is rechecked before attempts/events; ineligible active work is cancelled. Audit actions avoid credentials and parent details.
+- Controlled no-answer retry/backoff and explicit retries, with at most three attempts. Ten repeats per attempt and a ten-minute active-call ceiling bound simulation work. Explicit transport retry can reopen completed → dispatching while preserving approved content/revision. Completion never means all parents acknowledged.
+- Optional documented Twilio REST/TwiML adapter: outbound submission, progress callbacks, Gather DTMF, Play stored audio, default form HMAC authentication, account/CallSid binding, short-lived signed media and `Record=false`. It requires explicit flags, onboarding attestation, HTTPS origin, allowlisted non-demo destination and non-demo school/contact. Demo access never authorizes live dispatch. Live quiet hours are 09:00–18:00 Asia/Kolkata.
+- Live submission commits an uncertainty marker before network I/O; crash/timeout/lost callback becomes `reconcile`, never blind outbound POST replay. Existing-call termination is best effort. Callback handlers are separate from the cookie proxy, disabled by default and bounded in size. Provider/proxy errors preserve the request-ID envelope.
+
+### Actual verification results
+
+| Check | Command / method | Actual result |
+| --- | --- | --- |
+| Backend, constraints, API, event and adapter tests | `./scripts/test.sh` | **121 passed in 21.67s**, no warnings; no migration drift, downgrade to base/upgrade to head passed, Ruff passed, 54 files formatted |
+| Frontend dependencies | `npm ci --prefix frontend` | Passed |
+| Frontend behaviour | `npm run test --prefix frontend` | **28 passed**, zero failures; keypad eligibility, attempt/sequence event payload and proxy isolation covered |
+| Type checking | `npm run typecheck --prefix frontend` | Passed |
+| Production build | `npm run build --prefix frontend` | Passed, including simulator and both proxy routes |
+| Default Compose/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env` or keys; frontend on port 3000, PostgreSQL/backend/frontend/worker healthy at migration `0005_delivery` |
+| Complete Docker workflow and recreation | `./scripts/check_persistence.sh` | Passed: complete three-language call workflow, duplicate-event/dispatch checks, full container recreation, independent database/audio markers, draft/language evidence and call/response persistence |
+| HTTP smoke | `./scripts/smoke.sh` (also executed by the persistence script) | Passed: all nine workspace routes including simulator, sessions/API reads, ranged WAV playback, health/readiness and NULL demo phones |
+| Browser workflow | Actual Chromium UI: queue sample, select Hindi parent, answer, native WAV playback, keyboard 2 then 1, refresh, filter Overview | Passed: repeat confirmed and audio playing at 3.21s of 17.64s, answered/awaiting changed only after key 1 to answered/acknowledged; refresh retained it and dashboard filter reported one acknowledged out of ten deliveries |
+| Responsive/console check | Phone screen at narrow viewport override, restored to desktop | Document client/scroll widths both 417px; no horizontal overflow. No captured console errors. Native controls and keyboard keypad exercised; this is not full assistive-technology/cross-browser certification |
+
+The new delivery tests cover answered without acknowledgement, acknowledgement and duplicate response, repeat, callback, declined calls, opt-out, membership/language changes, stale sequences/attempts, invalid approval, missing audio/review, bounded retries and completed-notice transport retry. Telephony tests cover documented HTTP fields/no recording/no replay, published HMAC example, signed keypad/status events, media/account/CallSid binding, late completion/response ordering, malformed signatures/configuration and uncertain-submission recovery. A lock-race regression test confirms a cached CallSid cannot overwrite a newer database binding. Another regression test prevents a cached delivery from overwriting a concurrent acknowledgement.
+
+A complete Docker probe creates three fictional recipients in English/Hindi/Kannada, creates/processes/reviews/approves the exact sample, queues deliveries idempotently, waits for worker attempts, answers all three, reads their actual WAVs, repeats/acknowledges English, ends Hindi without acknowledgement and requests Kannada callback. Its measured summary is total 3, answered 3, acknowledged 1, answered-unacknowledged 2, callback requests 1, follow-ups 2 and active jobs 0. The probe verifies records/session after full container recreation, alongside independent database/audio markers and the prior draft/extraction/language workflow. Probe records are intentionally fictional and remain visible in the demonstration history; marker files/rows are removed. Integration tests run only against the separate tmpfs test database.
+
+Verification exposed test-clock fixtures with future attempt starts versus API wall time; fixtures now use realistic past starts. An old Phase 3 assertion expected dispatch to be absent and now checks real approval rejection. Final race review added explicit post-lock refresh of callback binding. These failures were fixed and the complete suite rerun; all final required checks passed.
+
+### Limitations and remaining work
+
+- **No live account/call was exercised.** Actual outbound carrier acceptance, Indian telecom onboarding, public callback reachability, DTMF/audio delivery and provider-side cancellation races are unverified. HTTP mocks and authenticated local callback tests establish adapter behaviour, not live connectivity. The adapter's spoken keypad prompt is English; localized prompts remain needed.
+- Current access is a scoped demo session, not production authentication. All seeded/demo contacts are categorically blocked from live calls. A production session/contact onboarding path does not exist; configuring credentials cannot turn this demo into real calling.
+- Provider side effects cannot be atomic with consent updates. Immediate policy rechecks and best-effort existing-call cancellation reduce the window; no assertion of guaranteed provider cancellation is made. Uncertain submissions require operator reconciliation; no reconciliation UI/automatic provider lookup is included.
+- Arbitrary notices need manual/live translations and stored speech before dispatch; browser voice previews cannot supply persistent call audio. Bundled sample pronunciation remains mechanical eSpeak NG, clearly labelled.
+- Worker serialization per announcement and two-second polling suit demo scale. High-volume scheduling/rate limits, production monitoring, protected append-only audit storage, backup/retention and audio garbage collection remain unfinished. Callback requests are tracked follow-ups, not automated teacher callbacks.
+- Eligibility and outcome counts have different scopes; outcome measures overlap. Across all announcements, eligibility is unique current parents and outcomes are delivery records. Filter by notice for a recipient-level view.
+
+### Changed areas and Phase 7 recommendations
+
+Changes span migration/models; delivery repository/service/worker/policy/Twilio adapter; scoped simulation and signed provider routes; Compose/config; simulator/navigation/dispatch/progress/polling and tracker/dashboard integration; backend/frontend tests; smoke/full-workflow/persistence scripts; README, agent instructions, architecture, API and design documentation. Git records the exact manifest.
+
+For Phase 7, start from the next agreed specification. Prioritize a follow-up/reconciliation interface, production identity/contact consent onboarding and operational visibility before enabling any real calls. Validate the adapter with an approved provider account, controlled allowlisted test contacts and HTTPS callback host, including delayed-event order, revocation during submission and localized prompts. Keep the keyless simulator as the regression path.
+
+
 ## Phase 5 — multilingual preparation and audio generation
 
 Implemented on 28 November 2026. Existing styling, demonstration access, CRUD, extraction, consent rules, revision evidence, transport/acknowledgement separation and keyless Docker startup are retained. No telephony was enabled.

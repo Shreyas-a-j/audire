@@ -1,11 +1,18 @@
-/** Only the application's Phase 3 API surface may be reached through this proxy. */
+/** Only the application's scoped application API surface may be reached through this proxy. */
 export function allowedApiPath(parts: string[]): boolean {
   if (!parts.length || parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part)))
     return false;
-  if (parts[0] === "demo") return parts.length === 2 && parts[1] === "session";
-  return ["classrooms", "parents", "announcements", "deliveries"].includes(
-    parts[0],
-  );
+  if (parts[0] === "demo")
+    return parts.length === 2 && ["session", "workflow"].includes(parts[1]);
+  return [
+    "classrooms",
+    "parents",
+    "announcements",
+    "deliveries",
+    "delivery-summary",
+    "communication-analytics",
+    "integration-status",
+  ].includes(parts[0]);
 }
 export function sameOriginMutation(
   method: string,
@@ -17,6 +24,21 @@ export function sameOriginMutation(
   try {
     const parsed = new URL(origin);
     return parsed.host === host && parsed.protocol === protocol;
+  } catch {
+    return false;
+  }
+}
+
+/** The password-free workspace is local-only; reject DNS-rebinding hostnames. */
+export function localDemoHost(host: string | null): boolean {
+  if (!host) return false;
+  try {
+    const parsed = new URL(`http://${host}`);
+    return (
+      !parsed.username &&
+      !parsed.password &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname)
+    );
   } catch {
     return false;
   }

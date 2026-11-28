@@ -39,8 +39,7 @@ export default async function Welcome() {
             <em>Every parent included.</em>
           </h1>
           <p className="welcome-description">
-            Turn a teacher’s words into a clearer connection between school and
-            home. In the language each family understands.
+            Teachers dictate or type a notice, verify its details and prepare phone announcements in English, Hindi and Kannada. Parents listen in their preferred language and press 1 to acknowledge.
           </p>
           <div className="entry-panel">
             <div className="entry-avatar">A</div>
@@ -103,7 +102,7 @@ export default async function Welcome() {
             <span>Heard. Understood. Acknowledged.</span>
           </div>
           <p className="preview-caption">
-            An illustration of the journey. Live services are not connected.
+            Illustrated journey · try the keyless phone simulator. Real calling is disabled.
           </p>
         </div>
       </main>
@@ -136,15 +135,14 @@ export default async function Welcome() {
             <Languages size={20} aria-hidden="true" />
             <h3>Follow the understanding</h3>
             <p>
-              Explore separate call and acknowledgement states. Live delivery is
-              a later-phase integration.
+              Listen on a simulated parent phone. Press 1 to acknowledge, 2 to repeat or 3 to request a callback; follow the saved response on the dashboard.
             </p>
           </li>
         </ol>
       </section>
       <section className="welcome-foundation">
         <div>
-          <p className="eyebrow">Connected to the Phase 1 foundation</p>
+          <p className="eyebrow">Stored demonstration activity</p>
           <h2>A real foundation. A safe demonstration.</h2>
         </div>
         {summary ? (
@@ -158,20 +156,19 @@ export default async function Welcome() {
               <dd>{summary.parent_contacts}</dd>
             </div>
             <div>
-              <dt>Sample announcements acknowledged</dt>
+              <dt>Saved acknowledged deliveries</dt>
               <dd>{summary.acknowledged_deliveries}</dd>
             </div>
           </dl>
         ) : (
           <Notice variant="warning">
-            Backend summary unavailable. You can still explore the interface
-            preview.
+            Backend summary unavailable. Start Demo will explain any service error; no statistics are substituted.
           </Notice>
         )}
       </section>
       <footer className="welcome-footer">
         <span>AUDIRE · Listen. Understand. Connect.</span>
-        <span>Phase 05 / 09 · Multilingual preparation</span>
+        <span>Phase 07 / 09 · Guided communication demo</span>
         <a href="/settings">
           Integration status <ArrowRight size={14} aria-hidden="true" />
         </a>

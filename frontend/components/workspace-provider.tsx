@@ -252,6 +252,14 @@ export function WorkspaceProvider({
       },
     );
     apply(record);
+    // Classroom links initialize new drafts. Once saved, refresh must reopen
+    // this record rather than run that initialization again.
+    if (window.location.pathname === "/studio") {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("classroom");
+      url.searchParams.set("id", record.id);
+      window.history.replaceState(window.history.state, "", url);
+    }
     return record;
   }
   async function mutate(action: () => Promise<void>, message: string) {
@@ -407,7 +415,7 @@ export function WorkspaceProvider({
                 },
               ),
             );
-          }, "Teacher approval saved to the school database. No calls have been placed."),
+          }, "Teacher approval saved. Dispatch remains a separate explicit action."),
         duplicateAnnouncement: (id) =>
           mutate(async () => {
             apply(
@@ -449,7 +457,7 @@ export function WorkspaceProvider({
                 body: JSON.stringify({ revision }),
               }),
             );
-          }, "Announcement cancelled. No calls have been placed."),
+          }, "Announcement cancelled. Delivery history is retained."),
         newDraft: () => freshDraft(),
         useSample: () => freshDraft(true),
         savePreferences: (preferences) => {

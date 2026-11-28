@@ -4,7 +4,7 @@ import re
 from datetime import date, time
 from uuid import UUID, uuid4
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,9 +15,7 @@ from app.models import (
     AnnouncementRevision,
     AnnouncementVerification,
     AuditEvent,
-    CallAttempt,
     Classroom,
-    Delivery,
     Enrollment,
     ParentContact,
     Teacher,
@@ -33,7 +31,7 @@ TRANSITIONS: dict[str, set[str]] = {
     "approved": {"draft", "dispatching", "cancelled"},
     "dispatching": {"completed", "failed", "cancelled"},
     "failed": {"draft", "cancelled"},
-    "completed": set(),
+    "completed": {"dispatching"},
     "cancelled": set(),
 }
 
@@ -225,29 +223,9 @@ class WorkspaceService:
                         student_name=body.student_name,
                     )
                 )
-        if body.consent != "granted":
-            queued_deliveries = select(Delivery.id).where(
-                Delivery.parent_contact_id == row.id,
-                Delivery.school_id == self.teacher.school_id,
-                Delivery.status.in_(["pending", "queued"]),
-            )
-            self.session.execute(
-                update(CallAttempt)
-                .where(
-                    CallAttempt.delivery_id.in_(queued_deliveries),
-                    CallAttempt.status == "queued",
-                )
-                .values(status="cancelled")
-            )
-            self.session.execute(
-                update(Delivery)
-                .where(
-                    Delivery.parent_contact_id == row.id,
-                    Delivery.school_id == self.teacher.school_id,
-                    Delivery.status.in_(["pending", "queued"]),
-                )
-                .values(status="cancelled")
-            )
+        from app.services.delivery import DeliveryService
+
+        DeliveryService(self.session, self.teacher).cancel_ineligible_parent(row)
         self.audit(
             "parent.updated" if identifier else "parent.created",
             row,
@@ -608,57 +586,14 @@ class WorkspaceService:
         row = self.repo.announcement(identifier, lock=True)
         self.check_revision(row, revision)
         transition(row, "cancelled")
+        from app.services.delivery import DeliveryService
+
+        DeliveryService(self.session, self.teacher).cancel_announcement(row)
         self.audit("announcement.cancelled", row, revision=row.revision)
         self.commit()
         return self.announcement_data(row)
 
     def deliveries(self) -> list[dict]:
-        rows = self.session.execute(
-            select(Delivery, ParentContact, Announcement)
-            .join(ParentContact, ParentContact.id == Delivery.parent_contact_id)
-            .join(Announcement, Announcement.id == Delivery.announcement_id)
-            .where(
-                Delivery.school_id == self.teacher.school_id,
-                Announcement.teacher_id == self.teacher.id,
-            )
-            .order_by(Delivery.created_at.desc(), Delivery.id)
-        ).all()
-        result = []
-        for delivery, parent, announcement in rows:
-            attempts = list(
-                self.session.scalars(
-                    select(CallAttempt)
-                    .where(CallAttempt.delivery_id == delivery.id)
-                    .order_by(CallAttempt.attempt_number.desc())
-                )
-            )
-            attempt = attempts[0] if attempts else None
-            call = "pending"
-            if attempt:
-                if attempt.answered_at is not None:
-                    call = "answered"
-                elif attempt.status in {"ringing", "queued"}:
-                    call = "dialling" if attempt.status == "ringing" else "pending"
-                elif attempt.status in {"busy", "no_answer"}:
-                    call = "unanswered"
-                else:
-                    call = "failed"
-            response = {"acknowledged": "acknowledged", "needs_help": "callback_requested"}.get(
-                delivery.acknowledgement_status, "awaiting"
-            )
-            result.append(
-                {
-                    "id": delivery.id,
-                    "parentId": parent.id,
-                    "parentName": parent.name,
-                    "language": delivery.language,
-                    "call": call,
-                    "response": response,
-                    "attemptedAt": attempt.started_at.isoformat()
-                    if attempt and attempt.started_at
-                    else None,
-                    "detail": "Stored demonstration delivery. No live call is running.",
-                    "announcementTitle": announcement.title,
-                }
-            )
-        return result
+        from app.services.delivery import DeliveryService
+
+        return DeliveryService(self.session, self.teacher).list()

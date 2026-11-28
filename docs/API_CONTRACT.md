@@ -1,14 +1,16 @@
-# API contract — v0.5 / Phase 5
+# API contract — v0.7 / Phase 8 audit
 
 The FastAPI service is available at `http://backend:8000` inside the Compose application network. No backend host port is published. Next.js reaches it server-side through `BACKEND_URL`; browsers use the same-origin proxy at `/api/backend/*`. Swagger UI (`/docs`) and OpenAPI (`/openapi.json`) remain available inside that network.
 
-Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. Phase 4 adds optional Gemini and keyless deterministic extraction. Phase 5 adds multilingual translation/manual review and labelled audio preparation. There is no production authentication, dispatch worker or telephony endpoint. All demonstration contacts are fictional and have no dialable phone number.
+Phase 8 preserves application endpoint schemas and adds local-demo transport safeguards. Compose publishes `127.0.0.1:3000`; use `http://localhost:3000` or `http://127.0.0.1:3000`. The application proxy returns `403 local_demo_required` for other Host names and `403 origin_rejected` for cross-origin mutations. JSON bodies are capped at 1,000,000 bytes while streaming: excess returns 413; invalid UTF-8 returns 400. The separate Twilio proxy caps streamed forms at 64,000 bytes and retains signature verification. Errors preserve the documented request-ID envelope. These controls do not provide production authentication, user isolation or permission roles.
+
+Phase 3 adds a password-free demonstration teacher session and PostgreSQL-backed classroom, parent, enrollment, announcement and delivery workflows. Phase 4 adds optional Gemini and keyless deterministic extraction. Phase 5 adds multilingual translation/manual review and labelled audio preparation. Phase 6 adds persistent delivery jobs, a keyless phone simulator and signed optional Twilio endpoints. Production authentication and verified real calling remain unfinished. All demonstration contacts are fictional and have no dialable phone number.
 
 ## Demonstration session
 
 The opaque session token is sent as an `HttpOnly`, `SameSite=Lax` cookie named `audire_demo`, valid for 8 hours. Only its SHA-256 hash and expiry are stored in `demo_sessions`. The token grants access to the seeded `AUDIRE-DEMO` school/teacher only while demo mode is enabled. This is deliberately separate from any future production identity provider.
 
-Every endpoint below except the operations and demo-summary routes requires a valid session. Missing, expired or inactive-teacher sessions return `401 demo_session_required`.
+Every application endpoint below except operations and demo-summary routes requires a valid session. The separate Phase 6 provider callbacks authenticate with Twilio signatures; signed media uses expiring per-call tokens instead of demo sessions. Missing, expired or inactive-teacher sessions return `401 demo_session_required`.
 
 ### POST /api/v1/demo/session
 
@@ -430,3 +432,72 @@ Critical checks return `passed`, `warning`, `failed`, `not_applicable`, with exp
 Final `POST .../approve` additionally rechecks all required language versions against current eligible recipient languages. Missing/unreviewed versions return 422 `translation_review_required`; critical mismatches return 422 `translation_critical_mismatch`. Required versions receive `approvedAt` alongside the announcement approval. Optional languages are not approved implicitly. Existing approval/consent/revision gates remain active. Approval still creates no calls/jobs.
 
 Provider errors use the standard envelope: `provider_unconfigured`, `provider_unavailable`, `provider_invalid_response`, `provider_invalid_audio`, `translation_input_limit`, `speech_input_limit`, `speech_provider_required`, `audio_storage_unavailable` or `invalid_audio`. A transient forward failure leaves saved text intact; a back-translation failure after a successful forward request stores the translation with `error` and no fabricated back-translation. Retry controls are explicit in the UI; one bounded automatic retry is limited to transient HTTP rejection.
+
+
+## Phase 6 delivery contract (application 0.6.0)
+
+These endpoints use the existing demonstration-session cookie and same-origin `/api/backend` proxy. JSON uses camelCase and unknown request fields are rejected. A demo session is school-scoped; it cannot authorize a production tenant. Earlier descriptions of absent dispatch/callbacks are historical. Approval still creates no jobs: dispatch is a separate explicit action.
+
+| Method and `/api/v1` path | Request / result |
+| --- | --- |
+| `POST /announcements/{id}/dispatch` | `{ "revision": 1, "mode": "simulation" }`; returns `{created, deliveries}`. `live` is accepted only after all server safety gates, and never for demo contacts. Repeating a dispatch returns `created: 0` and existing rows. A revision cannot mix modes. |
+| `GET /deliveries?announcementId={uuid}` | Teacher-scoped delivery list; filter optional. Includes historical fixtures, explicitly labelled by mode. |
+| `GET /deliveries/{id}` | Delivery plus numbered `attempts` and newest 50 persisted `events` (action, accepted, reason, createdAt). |
+| `GET /delivery-summary?announcementId={uuid}` | Live database-derived count snapshot, defined below. |
+| `POST /deliveries/{id}/events` | `{eventId, attemptId, expectedSequence, action}`. UUID event/attempt IDs, nonnegative sequence; actions `answer`, `decline`, `acknowledge`, `repeat`, `callback`, `end`, `no_answer`, `fail`. Simulation only. |
+| `POST /deliveries/{id}/retry` | `{attemptId}` for the latest completed eligible attempt. Cooldown and total-attempt limit enforced. Returns updated delivery. |
+| `POST /deliveries/{id}/cancel` | No body. Cancels simulation work; live active termination is best effort. Historical fixtures reject mutations. |
+| `GET /deliveries/{id}/audio?attemptId={uuid}` | Private WAV/Range response only for the current eligible answered simulation call; unavailable before answering or after ending. |
+
+A delivery contains `id`, `announcementId`, `revision`, `parentId`, `parentName`, `language`, `mode` (`fixture/simulation/live`), `call`, `response`, `status`, `callbackRequested`, `answeredBefore`, `attemptedAt`, `detail`, `announcementTitle`, `attempt`, `jobState`, `nextAttemptAt`, `error`, `text`, `audioUrl`, `audioProvider`, `canRetry`. Latest `attempt` is null before worker pickup, otherwise `{id, number, state, sequence, repeatCount, answeredAt, endedAt}`. Nullable fields remain explicit. Media provenance is actual bundled or generated audio; browser speech is not deliverable audio.
+
+`call` distinguishes pending/dialling/ringing/answered/no_answer/declined/failed/cancelled. `response` is independently `awaiting`, `acknowledged` or `callback_requested`. `status` prefers a saved response for display; always inspect both call and response for transport facts. Key 1 creates a ParentResponse and acknowledged timestamp; key 2 increments repeat count without acknowledging; key 3 saves a callback response and ends the attempt. Answer/end/decline alone never acknowledge. Callback requests may remain historical follow-up evidence after a later acknowledgement.
+
+Event responses are `{delivery, deduplicated, ignored, reason}`. Reusing the same event UUID with identical call/action returns the authoritative current delivery without applying twice. Reusing it for another call/action returns 409 `event_key_conflict`. Stale attempt/sequence or invalid call transition is a persisted ignored event with a reason, not an invented UI state. An ignored event returns 200 so clients can refresh and explain it. Distinct late/duplicate events cannot remove acknowledgement. Expected sequence must come from the most recent delivery snapshot. Worker sequence changes during a click can cause an ignored stale action; refresh and retry with a new event UUID. Repeat is capped at ten per attempt.
+
+Dispatch checks approval/revision, source verification, reviewed and approved required-language content, available stored audio, current consent/enrollment/selected classrooms and duplicate records. Failures return the standard request-ID error envelope with codes such as `approval_required`, `verification_required`, `translation_review_required`, `delivery_audio_required`, `no_eligible_recipients`, `revision_conflict`, `delivery_mode_conflict`, `demo_live_call_forbidden` and `live_calling_disabled`. No partial batch is committed. Retry rejects stale attempts, acknowledged/cancelled/active/reconciliation jobs, total-attempt exhaustion or current policy failure. Controlled retry may reopen `completed → dispatching` without editing the approved content/revision. A finished notice is completed even when some recipients remain unacknowledged.
+
+Summary keys are `eligibleRecipients`, `total`, `answered`, `acknowledged`, `answeredUnacknowledged`, `unanswered`, `failed`, `callbackRequests`, `pending`, `pendingFollowups`. Eligibility is current, not a historical delivery snapshot. Across all notices it counts distinct currently eligible parent IDs; outcome counts are delivery rows. `answered` includes any attempt with answer evidence; answered-unacknowledged includes callback requests. Unanswered includes no-answer/declined latest calls. Pending counts queued/waiting/submitting jobs; follow-ups include callback requests, reconciliation and ended/unacknowledged records. Counts overlap intentionally and are not a disjoint funnel. Poll every two seconds, with no-store and last-data error handling.
+
+### Optional Twilio public callbacks
+
+Public origin is configured by `PUBLIC_BASE_URL`. Provider URLs use the fixed Next.js `/api/telephony/twilio` proxy, internally routed to FastAPI `/api/v1/telephony/twilio`. This is separate from the demo-cookie proxy. It accepts only bounded URL-encoded forms and media reads, never arbitrary upstream hosts or demo session cookies.
+
+| Public suffix | Provider input / behaviour |
+| --- | --- |
+| `POST /status/{attemptId}` | Signed `AccountSid`, bound `CallSid`, `CallStatus`, numeric `SequenceNumber`; handles initiated/ringing/in-progress/completed/busy/no-answer/failed/canceled. Sequence deduplication prevents stale regression. |
+| `POST /voice/{attemptId}/{round}` | Signed account/call form; returns TwiML Gather/Play/Say/Hangup for current eligible call. |
+| `POST /digits/{attemptId}/{round}` | Signed account/call and `Digits`; key 1 acknowledges, 2 repeats (next round), 3 requests callback. Empty/unsupported input ends. Round is bounded to prevent endless repeat. |
+| `GET /media/{attemptId}?expires={unix}&token={hex}` | Fifteen-minute HMAC-bound approved-language WAV; current answered-call/policy check. No teacher cookie is needed. |
+
+Callbacks require live configuration, the documented default Twilio HMAC-SHA1 signature over the exact configured public URL and all form values, matching account and bound CallSid. Authentication failure returns 403; invalid signatures including non-ASCII input fail closed. Callback event references derive from call/status/sequence or keypad round. A valid late current-attempt keypad response may be accepted after transport completion; an old attempt cannot mutate a newer one. No callbacks are accepted for simulator or fixture attempts.
+
+REST submissions use the official Calls endpoint and return a CallSid; Gather handles DTMF and Play serves stored native-language audio. The English keypad prompt, public reachability, account provisioning, Indian telecom approval and actual outbound/keypad behaviour are **unverified** without a live account. `Record=false` requests no recording. A timed-out/uncertain submission is not replayed; `reconcile` needs operator inspection. Existing-call termination is best effort, and queued/ringing provider cancellation races remain unverified. No production auth or live dispatch path is exposed in the demonstration UI.
+
+Sources: [Calls API](https://www.twilio.com/docs/voice/api/call-resource), [Gather](https://www.twilio.com/docs/voice/twiml/gather), [Play](https://www.twilio.com/docs/voice/twiml/play), [signature validation](https://www.twilio.com/docs/usage/security).
+
+
+## Phase 7 guided demo, analytics and integration status
+
+All new endpoints require the existing school-scoped demonstration session and the fixed same-origin application proxy. No database migration, new worker or provider activation is introduced. Response schemas validate camelCase fields; errors keep the existing request-ID envelope.
+
+| Method and `/api/v1` path | Contract |
+| --- | --- |
+| `POST /demo/workflow` | Create or resume an exact sample draft with selected fictional consented recipients (up to one per en/hi/kn language) in an active classroom. Returns `AnnouncementOutput`. Teacher row locking serializes repeated starts. Resumes unarchived draft/review-required/approved/dispatching sample records; a completed/cancelled or source-edited sample starts a fresh record. Never overwrites teacher content, grants consent, processes, approves or dispatches automatically. No eligible contacts returns 422 `no_demo_recipients`. |
+| `GET /communication-analytics?mode=simulation&announcementId={uuid}` | Mode is `simulation` (default), `fixture` or `live`; no mixed/all mode. Optional notice is validated against the session teacher and school; unknown IDs return 404. Returns the snapshot defined below. |
+| `GET /integration-status` | Array of `{id,label,mode,detail}` for extraction, translation, speech, simulation and telephony. Modes are configured/demo/unavailable. Configured means settings exist, not connectivity verified. No secrets or provider network requests. |
+| `GET /delivery-summary?mode={mode}&announcementId={uuid}` | Existing contract gains optional mode filter. Omitting it preserves Phase 6 behaviour. Simulator and tracker specify a source. |
+
+Analytics returns `mode`, `summary` (Phase 6 count fields), `uniqueRecipients`, `uniqueAcknowledged`, `unresolvedRecipients`, nullable `acknowledgementRate`, `answeredAttempts`, `startedAttempts`, nullable `answerRate`, nullable `meanAcknowledgementSeconds`, `timedAcknowledgements`, and `classrooms` / `languages` arrays. Breakdown rows contain `{id,name,deliveries,acknowledged,rate}`. Rates are percentages rounded to one decimal. No denominator produces null, not a fabricated zero.
+
+Metric definitions are the source of truth:
+
+- **Eligible recipients**: distinct currently consented, actively enrolled parents in selected notice audiences. Without a notice filter, only notices with a delivery in the chosen mode contribute. Simulation eligibility requires fictional demo contacts; live eligibility also applies non-demo, activation and destination safety gates, so demo contacts never appear as live-eligible. This is current eligibility, not a rate denominator.
+- **Unique recipients / unique acknowledged**: distinct stored parent IDs across scoped deliveries / scoped acknowledged deliveries. Multiple notices or retries never inflate unique people.
+- **Acknowledgement rate**: acknowledged delivery records divided by all scoped delivery records, including failed/cancelled records. Across notices one parent can contribute several deliveries. This metric is intentionally separate from unique acknowledged people.
+- **Call answer rate**: attempts with answer timestamps divided by attempts with start timestamps, including retries. A queued job without a started attempt is excluded. No answer event establishes acknowledgement.
+- **Mean acknowledgement time**: mean nonnegative duration between a delivery's first started attempt and its explicit acknowledgement timestamp. Records missing either timestamp are excluded; `timedAcknowledgements` reports the valid sample count. One valid sample is permitted and labelled; this is descriptive, not an SLA or pilot improvement.
+- **Callback requests**: scoped deliveries with retained callback evidence, including a request before a later acknowledgement. **Unresolved recipients**: distinct parents with at least one scoped unacknowledged delivery. Counts can overlap with unique acknowledged people who have another unresolved notice.
+- **Classroom breakdown**: each delivery attributed once to its announcement's primary classroom, not a reconstructed historic enrollment. A multi-classroom announcement therefore does not multiply outcomes across classes. Labels state this limitation. **Language breakdown** uses the language pinned on the delivery, not a parent's changed preference.
+
+Analytics and tracker poll every two seconds. Counts are live database reads, not materialized pilot results; concurrent activity can change a subsequent snapshot. The tracker refines records by target classroom snapshot, language, call/response status and search. Header progress uses source and notice only; row-filter scope is explained separately. Filtering for answered includes acknowledged answered calls. Detail timelines refresh while open, show timestamped accepted/ignored events and preserve independent call/response state. Retry remains bounded by the existing server policy. CSV exports exactly the filtered rows with explicit mode, quoted UTF-8 values and spreadsheet-formula escaping; no phone fields or secrets are exported.
