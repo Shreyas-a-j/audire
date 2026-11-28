@@ -133,3 +133,40 @@ Adapter request/signature shapes were compared with current primary documentatio
 Final functional-tree rehearsal evidence: `/tmp/audire-phase8-clean-8UtGSw/evidence/` (source tree `f8c39c13953abbbc67ec80d36376b5e90705f7da`). Earlier passing run 6 is retained at `/tmp/audire-phase8-clean-TmfZsQ/evidence/` (tree `74778050e292d219b4ba31300fa86141e9a0e8f1`, project `audire_qa_1795867356`). Evidence includes startup/health/service snapshot, fresh counts, screenshots, browser JSON/logs, restart results, persistence/outage/recovery logs and private saved session/IDs. Other attempts remain in separate `/tmp/audire-phase8-clean-*` directories. Host logs use `/tmp/audire-phase8-*.log` and dependency audit JSON. Temporary artifacts are machine-local and may be removed by the OS; reproduce with the committed wrapper rather than relying on these paths. Subsequent documentation changes do not alter the tested functional tree.
 
 The wrapper archives source without `.env`, uses independent named database/audio volumes and dedicated QA image tags, temporarily frees port 3000 by stopping only the original frontend, then restores it on exit. It preserves the original database/audio volumes and never executes `down -v`. QA evidence directories use umask 077 because browser state/traces may contain session tokens. Failed/successful QA volumes are retained for deliberate inspection, not silently pruned. The default application stack was rebuilt, smoke checked and left healthy after the audit.
+
+
+---
+
+# Phase 9 — final release validation addendum
+
+**28 November 2026. Local keyless release candidate passed mandatory startup and core demonstration checks. Publication to GitHub main remains outstanding.** No production/live readiness is claimed. Phase 8 findings and failed-attempt ledger above are preserved; this addendum records the new release run rather than inheriting its results.
+
+## Actual release commands/results
+
+| Executed command/check | Result |
+| --- | --- |
+| `./scripts/test.sh` | **135 passed in 32.38s**, zero failed; PostgreSQL tmpfs tests, migration drift, full downgrade/base/upgrade, Ruff lint and formatting passed (59 files). |
+| `npm ci --prefix frontend` | Passed using committed lockfile. |
+| `npm run test --prefix frontend` | **35 passed**, zero failed/skipped. |
+| `npm run typecheck --prefix frontend`; `npm run build --prefix frontend` | Both passed. |
+| `AUDIRE_QA_NO_CACHE=1 AUDIRE_QA_TREE=$(git write-tree) ./scripts/qa_fresh.sh` | Passed: explicit `docker compose build --no-cache`, then `docker compose up --build -d --wait --wait-timeout 240`, independent fresh volumes, no .env, all provider keys empty, local/simulation modes, four healthy services. |
+| Frontend binding probe in clean stack | `HOSTNAME=0.0.0.0`; HTTP 200/AUDIRE via the container's non-loopback IPv4 address on port 3000. Host mapping remains 127.0.0.1:3000 for shared-demo safety. |
+| Playwright judge/roster/security/responsive/keyboard suite | **6 passed in 24.6s**, zero failed/skipped, retries disabled. Includes three-language real WAV playback, wrong-time approval blocking, explicit approval/dispatch, repeat, acknowledgement, callback, no-answer, duplicate/stale events, dashboard/source isolation, CSV and draft refresh. |
+| Isolated `./scripts/check_persistence.sh` | Passed full workflow and independently committed database/audio markers surviving container removal/recreation; saved session, roster/draft/review/approval/language/audio/call records verified. No user volumes deleted. |
+| Post-recreation Playwright saved-state check | **1 passed in 1.5s**, using saved cookie/record IDs. |
+| Real isolated database outage | Root HTTP 200, readiness 503 while database stopped; all services recovered healthy and smoke passed after restart. |
+| Default `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180`; `./scripts/smoke.sh` | Passed at handoff: four default services healthy, root HTTP 200/AUDIRE, health/readiness and scoped API/audio smoke passed; no .env/keys required. |
+| `.venv/bin/python scripts/evaluate_extraction.py /tmp/audire-phase9-evaluation.json` | Repeated actual result: **63/66 labeled fields (95.45%) over 25 notices**, warning-presence 25/25. **Three retained extraction misses** (picnic, month-first date, spelled-out INR amount), not hidden or described as unrestricted accuracy. |
+| Runtime dependency inspection | Isolated `docker run --rm --network none --entrypoint node ...` confirmed frontend runtime excludes Playwright, TypeScript and build cache. Docker reported image sizes 300,027,208 frontend / 278,100,473 backend bytes (local uncompressed size, not download size). |
+| Asset/license/hygiene checks | Twelve WAVs decoded with positive duration. Asset CC0 notice retained, installed dependency metadata inventoried (33 frontend / 22 runtime Python). No project license changed. No forbidden tracked credentials/database/build/cache artifacts found. Markdown local links, shell syntax, source guard and diff whitespace checks passed at final staging. |
+| GitHub inspection | Connector GET repository metadata: public, default main. GET main commit/tree: f530b30028a764985542724ea8b6c3a1ebc9eee9; missing .env.example and QA/demo/release/checklist deliverables. No push/merge/visibility change performed. Owner must publish the tested branch and verify the final SHA/default-branch clone. |
+
+No required automated release test failed. The parser evaluation misses and Phase 8 known limitations remain. No live API keys were supplied; provider failures continue to be tested with doubles, not actual accounts. No recorded video exists. Real Wispr device input, production authentication, provider onboarding/live calls, OS-image scanning and exhaustive license/legal review remain unverified.
+
+## Evidence and final boundary
+
+Release functional snapshot tree: `b66c1a4c862187767a8635bb7de5de0a6fa637ef` (staged archive before result-documentation/screenshots were added). Application source, Dockerfiles, Compose and lockfiles match the final candidate; later changes are documentation/screenshots only. Evidence: `/tmp/audire-phase8-clean-xQtKN4/evidence/`, project `audire_qa_1795868908`; the wrapper retains its historical Phase 8 directory naming. Includes clean-build/startup/binding/seed/services logs, 6-test JSON/logs/screenshots, persistence, 1-test restart and database-outage recovery. Host rerun logs: `/tmp/audire-phase9-{backend,ci,unit,types,build,fresh,startup,smoke}.log`. Private cookies/traces remain outside Git. Only selected fictional UI screenshots were copied into docs/screenshots. Existing default database/audio volumes were preserved and original frontend restored.
+
+Current original source guard: **106 production files; 16,686 physical / 16,064 nonblank lines**. Dependency/generated/lock/test/migration/asset/docs/script files are excluded. Original code was not inflated and history was not fabricated. Current example credentials are blank; historical owner-confirmed revoked keys remain in Git objects as documented above.
+
+The local release is validated for the fictional hackathon demonstration. The public repository's default branch does not yet contain it, so the submission itself remains pending publication and a published-revision recheck. See SUBMISSION_CHECKLIST.md for exact owner steps and licensing/video checks.

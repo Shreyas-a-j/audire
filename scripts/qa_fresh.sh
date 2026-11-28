@@ -66,8 +66,12 @@ fi
 printf '%s\n' "$qa_root" > /tmp/audire-phase8-latest-path
 printf '%s\n' "$qa_tree" > "$qa_root/evidence/source-tree.txt"
 docker compose config --quiet
+if [ "${AUDIRE_QA_NO_CACHE:-0}" = 1 ]; then
+  docker compose build --no-cache > "$qa_root/evidence/clean-build.log" 2>&1
+fi
 docker compose up --build -d --wait --wait-timeout 240 > "$qa_root/evidence/startup.log" 2>&1
 docker compose ps > "$qa_root/evidence/services.txt"
+docker compose exec -T frontend node -e 'const os=require("node:os"); const ip=Object.values(os.networkInterfaces()).flat().find(x=>x.family==="IPv4"&&!x.internal).address; if(process.env.HOSTNAME!=="0.0.0.0")process.exit(1); fetch(`http://${ip}:3000`).then(async r=>{if(!r.ok||!(await r.text()).includes("AUDIRE"))process.exit(1); console.log("PASS frontend binds 0.0.0.0:3000 and serves AUDIRE on container network address")}).catch(()=>process.exit(1))' > "$qa_root/evidence/frontend-binding.log"
 docker compose exec -T backend python - <<'PY' > "$qa_root/evidence/fresh-seed.txt"
 import json
 from urllib.request import urlopen

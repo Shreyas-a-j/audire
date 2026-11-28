@@ -1,4 +1,8 @@
-# AUDIRE architecture — Phases 1–8
+# AUDIRE architecture — Phases 1–9
+
+## Release runtime (Phase 9)
+
+The current implementation is the Phase 7 product with Phase 8 safeguards and Phase 9 release packaging. Historical phase sections below describe their original boundaries; later sections supersede them. The frontend binds **0.0.0.0:3000 inside its container**, while Compose publishes **127.0.0.1:3000** for local demo safety. The final rehearsal checks both the container network address and host entry point. No schema or state transition changed in Phase 9. See RELEASE_NOTES.md and QA_REPORT.md for current verified capabilities and limitations.
 
 ## Runtime and boundaries
 
@@ -13,13 +17,13 @@ flowchart LR
     Queue --> Worker[Delivery worker]
     Worker --> DB
     Worker --> Ports[Provider protocols]
-    Ports --> Demo[Local demo placeholders]
+    Ports --> Demo[Local parsing / authored samples / simulation]
     Init[Backend initialization] -->|advisory lock / Alembic / seed| DB
 ```
 
 Only port 3000 is published, on 127.0.0.1. The `data` network is Docker-internal; the backend and PostgreSQL communicate without a host database port. Next.js uses `BACKEND_URL` from its server environment. Browser bundles receive neither database access nor provider credentials. Backend and frontend run as unprivileged users. PostgreSQL uses a named volume; the test profile uses a separate tmpfs database.
 
-FastAPI handlers parse HTTP and delegate to services. Services enforce use-case policy and own transaction boundaries. Repositories own queries. Provider protocols describe extraction, translation, speech generation, and telephony without selecting any vendor. The current demo provider has no network clients, audio, real translations, or actual call delivery. Seeded multilingual text is authored fixture content.
+FastAPI handlers parse HTTP and delegate to services. Services enforce use-case policy and own transaction boundaries. Repositories own queries. Provider protocols describe extraction, translation, speech generation, and telephony without selecting any vendor. Active keyless workflows use local extraction, exact authored translations/bundled WAVs and persisted simulation events. Optional provider adapters are server-side and live operation is unverified. The legacy demo provider bundle is isolated from those workflows; its placeholder outputs never establish real translation, audio or delivery.
 
 Phase 8 hardens the existing local demonstration boundary without introducing production identity. The fixed application proxy accepts only localhost/loopback Host names, rejects cross-origin mutations, streams request bodies under a 1 MB byte limit and validates UTF-8 before forwarding. Signed telephony callbacks remain a separate fixed-path proxy with a 64 KB form limit; they never receive the teacher cookie. Neither proxy accepts a caller-selected upstream URL. Response headers prevent framing and MIME sniffing and disable browser camera/microphone/geolocation permissions; the CSP covers framing, objects and base URLs, not a complete script policy. External OS dictation into ordinary inputs remains compatible.
 

@@ -11,6 +11,15 @@ node_modules/
 coverage/
 .DS_Store
 *.tsbuildinfo
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key
+credentials*.json
+postgres-data/
+pgdata/
+audio-data/
 
 # Local QA artifacts can contain demo session cookies and traces.
 evidence/

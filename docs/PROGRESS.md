@@ -1,5 +1,19 @@
 # AUDIRE implementation progress
 
+## Phase 9 — final release engineering and submission validation
+
+Completed locally on **28 November 2026**. No new product feature, migration, live activation or license change. README rewritten for judges with the required tagline, clone/start instructions, workflow, external Wispr role, capability/provenance table, real screenshots, architecture/stack, optional settings, privacy and limitations. Added DEMO_GUIDE.md with exact keyless sample, alternate outcomes and narration script (no recorded video), RELEASE_NOTES.md, SUBMISSION_CHECKLIST.md, third-party notices and installed dependency license inventory.
+
+Inspected/preserved four-service Compose, frontend 0.0.0.0:3000 internal binding with localhost host exposure, database readiness, automatic migrations/idempotent seed and persistent PostgreSQL/audio volumes. npm lockfile and pinned Python requirements retained; standalone frontend runtime excludes Playwright, TypeScript/build cache, and neither runtime needs a browser/synthesizer. Added optional no-cache release rehearsal and actual container-network binding probe. Expanded ignore rules for credentials/private keys/local database artifacts; no unnecessary tracked temporary artifacts found; all twelve licensed demo WAVs retained.
+
+Actual new results: **135 backend tests passed in 32.38s**, migrations/drift/reversal/Ruff passed; **35 frontend tests passed**, npm install/typecheck/build passed; explicit no-cache isolated Docker build/startup without .env/keys passed, all four services healthy; **6 Playwright tests passed in 24.6s**, **1 saved-state test passed in 1.5s** after full container recreation. Multilingual audio/keypad/approval/dashboard, consent, duplicate/stale events, canonical draft refresh, keyboard/responsive, independent database/audio markers and real database-outage recovery passed. Repeated extraction evaluation: **63/66 fields, 25 notices, 25/25 warning matches, three retained misses**. Commands, source-tree identity and evidence paths are in the Phase 9 QA_REPORT.md addendum. Original user volumes preserved; final default Compose validation/startup/smoke passed with all four services healthy.
+
+Current production source count: **106 files / 16,686 physical / 16,064 nonblank lines**, excluding dependencies, generated files, lockfiles, tests, migrations, assets, docs and scripts. No code/history inflation. Dependency review covers installed package metadata, not an exhaustive OS-image/legal audit. No project-wide license selected; owner must confirm submission terms.
+
+**Local fictional demo release validated; publication remains outstanding.** GitHub metadata verified the origin repository public, but remote main at inspection was f530b30028a764985542724ea8b6c3a1ebc9eee9 and lacked .env.example plus QA/demo/release/checklist documents. No push, merge or visibility change was made. Publish/review/merge the release branch, verify its published SHA, repeat the README clone/start/guide and submit the URL/SHA. Optional video must actually be recorded/uploaded if required. The checklist records these owner actions explicitly.
+
+All Phase 8 production/live limits remain: shared demo access is not production identity, optional Gemini/Sarvam/Twilio connectivity/real calling and Wispr device input are unverified, arbitrary keyless languages/audio are limited, and production consent onboarding/retention/backups/rate limits/monitoring are unfinished. Historical credentials were owner-confirmed revoked; examples stay blank. Verified live integrations: **none**. No pilot improvement or production-ready claim is made.
+
 ## Phase 8 — independent quality and security audit
 
 Audited on **28 November 2026**, starting at `9fcf051`. Feature scope remains frozen. The earlier phase records below are historical; the independently repeated evidence, failures, severity classifications and provider limits are recorded in [QA_REPORT.md](QA_REPORT.md).
