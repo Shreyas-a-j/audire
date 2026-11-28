@@ -1,13 +1,5 @@
 "use client";
-import { Headphones, Languages } from "lucide-react";
-import {
-  Button,
-  EmptyState,
-  Field,
-  Input,
-  Panel,
-  Select,
-} from "./ui/primitives";
+import { Field, Input, Panel, Select } from "./ui/primitives";
 import { absoluteEventTime } from "../lib/workflow";
 import type { Language, Review } from "../lib/types";
 
@@ -138,69 +130,5 @@ export function OriginalAnnouncement({
         {text}
       </p>
     </Panel>
-  );
-}
-export function TranslationComparison({
-  text,
-  backTranslation,
-  language,
-  languageCode,
-  isOriginal,
-}: {
-  text?: string;
-  backTranslation?: string;
-  language: string;
-  languageCode: Language;
-  isOriginal?: boolean;
-}) {
-  if (!text)
-    return (
-      <EmptyState
-        title="Translation integration pending"
-        description="This announcement has not been translated. Translation and back-translation services are pending integration."
-      />
-    );
-  return (
-    <div className="translation-comparison">
-      <div>
-        <p className="eyebrow">
-          <Languages size={14} aria-hidden="true" />
-          {isOriginal ? "Original language" : `${language} · authored sample`}
-        </p>
-        <p className="translation-text" lang={languageCode}>
-          {text}
-        </p>
-      </div>
-      <div className="back-translation" lang="en">
-        <p className="eyebrow">Back-translation comparison</p>
-        <p>
-          {isOriginal
-            ? "This is the original announcement; a back-translation has not been generated."
-            : backTranslation}
-        </p>
-        <p className="field-hint">
-          Translation and back-translation will be generated only after their
-          provider integration is implemented.
-        </p>
-      </div>
-    </div>
-  );
-}
-export function AudioPreview() {
-  return (
-    <div className="audio-preview">
-      <span className="audio-icon">
-        <Headphones size={20} aria-hidden="true" />
-      </span>
-      <div>
-        <strong>Listen before it leaves school.</strong>
-        <p id="audio-pending">
-          Speech generation is pending. No audio has been generated.
-        </p>
-      </div>
-      <Button variant="secondary" disabled aria-describedby="audio-pending">
-        Audio preview · pending
-      </Button>
-    </div>
   );
 }

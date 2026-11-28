@@ -90,6 +90,7 @@ def test_amount_and_venue_prefixes_do_not_pass_as_equal():
 
 
 def test_api_processing_evidence_and_approval_guard(client, seeded):
+    from language_helpers import confirm_notebook_languages
     from test_workspaces import create_draft, enter, review_body
 
     enter(client)
@@ -104,6 +105,7 @@ def test_api_processing_evidence_and_approval_guard(client, seeded):
     bad = {**review_body(), "time": "11:00"}
     assert client.post(path + "/approve", json={"revision": 1, "review": bad}).status_code == 422
     assert client.get(path).json()["status"] == "review_required"
+    confirm_notebook_languages(client, path)
     assert (
         client.post(path + "/approve", json={"revision": 1, "review": review_body()}).status_code
         == 200
@@ -147,12 +149,14 @@ def test_gemini_http_schema_validation_and_prompt():
 
 
 def test_edit_invalidates_processing_and_retains_evidence(client, seeded):
+    from language_helpers import confirm_notebook_languages
     from test_workspaces import create_draft, draft_body, enter, review_body
 
     enter(client)
     draft = create_draft(client)
     path = "/api/v1/announcements/" + draft["id"]
     assert client.post(path + "/process", json={"revision": 1}).status_code == 200
+    confirm_notebook_languages(client, path)
     assert (
         client.post(path + "/approve", json={"revision": 1, "review": review_body()}).status_code
         == 200

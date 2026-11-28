@@ -1,0 +1,15 @@
+{
+  "id": "parent-meeting-2026",
+  "license": "CC0-1.0",
+  "sourceLanguage": "en",
+  "texts": {
+    "en": "Dear parents, our parent–teacher meeting will be held on Monday, 30 November 2026, at 10:00 AM in Room 101. Please bring your child’s notebook. The meeting will last 30 minutes. Thank you.",
+    "hi": "प्रिय अभिभावकों, हमारी अभिभावक–शिक्षक बैठक सोमवार, 30 नवंबर 2026 को सुबह 10:00 बजे कमरा 101 में होगी। कृपया अपने बच्चे की नोटबुक लाएँ। बैठक 30 मिनट तक चलेगी। धन्यवाद।",
+    "kn": "ಪ್ರಿಯ ಪೋಷಕರೇ, ನಮ್ಮ ಪೋಷಕ–ಶಿಕ್ಷಕರ ಸಭೆಯು ಸೋಮವಾರ, 30 ನವೆಂಬರ್ 2026 ರಂದು ಬೆಳಿಗ್ಗೆ 10:00 ಗಂಟೆಗೆ ಕೊಠಡಿ 101 ರಲ್ಲಿ ನಡೆಯಲಿದೆ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮಗುವಿನ ನೋಟ್ ಪುಸ್ತಕವನ್ನು ತನ್ನಿ. ಸಭೆಯು 30 ನಿಮಿಷಗಳ ಕಾಲ ನಡೆಯಲಿದೆ. ಧನ್ಯವಾದಗಳು."
+  },
+  "backTranslations": {
+    "hi": "Dear parents, our parent–teacher meeting will be held on Monday, 30 November 2026, at 10:00 AM in Room 101. Please bring your child’s notebook. The meeting will last 30 minutes. Thank you.",
+    "kn": "Dear parents, our parent–teacher meeting will be held on Monday, 30 November 2026, at 10:00 AM in Room 101. Please bring your child’s notebook. The meeting will last 30 minutes. Thank you."
+  },
+  "audioSource": "Bundled synthetic eSpeak NG demonstration audio (not Sarvam)"
+}

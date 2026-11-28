@@ -34,6 +34,10 @@ services:
       EXTRACTION_PROVIDER: ${EXTRACTION_PROVIDER:-local}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_SPEECH_MODEL: ${SARVAM_SPEECH_MODEL:-bulbul:v3}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-shubh}
+      AUDIO_STORAGE_PATH: /var/lib/audire/audio
       AI_API_KEY: ${AI_API_KEY:-}
       TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
       SPEECH_API_KEY: ${SPEECH_API_KEY:-}
@@ -42,6 +46,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - audio_data:/var/lib/audire/audio
     expose: ['8000']
     healthcheck:
       test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"]
@@ -110,3 +116,4 @@ networks:
 
 volumes:
   postgres_data:
+  audio_data:

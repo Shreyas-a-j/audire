@@ -62,7 +62,7 @@ export default function History() {
     if (await openAnnouncement(record.id)) {
       setSelected(null);
       router.push(
-        `${record.review ? "/verification" : "/studio"}?id=${record.id}`,
+        `${record.review || record.status === "completed" ? "/verification" : "/studio"}?id=${record.id}`,
       );
     }
   }
@@ -279,6 +279,18 @@ export default function History() {
               {selected.text}
             </p>
             <div className="dialog-actions">
+              {selected.status === "completed" && (
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    dirty
+                      ? setConfirmation({ kind: "open", record: selected })
+                      : void open(selected)
+                  }
+                >
+                  View languages & audio
+                </Button>
+              )}
               {!selected.isArchived &&
                 !["completed", "cancelled", "dispatching"].includes(
                   selected.status,

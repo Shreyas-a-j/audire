@@ -190,6 +190,17 @@ export default function Settings() {
             }
           >
             <div className="integration-list">
+              <div>
+                <Languages size={18} aria-hidden="true" />
+                <span>
+                  <strong>Translation & audio</strong>
+                  <small>
+                    Bundled samples/manual editing available. Sarvam
+                    configuration and actual source shown per review.
+                  </small>
+                </span>
+                <span className="status status-neutral">Available</span>
+              </div>
               {[
                 {
                   title: "AUDIRE backend",
@@ -231,11 +242,7 @@ export default function Settings() {
                 </span>
                 <span className="status status-neutral">Available</span>
               </div>
-              {[
-                "Translation & back-translation",
-                "Speech generation",
-                "Telephony & callbacks",
-              ].map((title) => (
+              {["Telephony & callbacks"].map((title) => (
                 <div key={title}>
                   <Languages size={18} aria-hidden="true" />
                   <span>
@@ -249,8 +256,8 @@ export default function Settings() {
           </Panel>
           <Notice title="Credentials stay on the server.">
             Gemini extraction is optional and configured on the server. Local
-            processing works without credentials. Translation, speech and
-            telephony integrations remain pending.
+            processing works without credentials. Sarvam translation and speech
+            are optional server integrations. Telephony remains pending.
           </Notice>
           <div className="settings-principle">
             <ShieldCheck size={23} aria-hidden="true" />

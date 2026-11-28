@@ -465,6 +465,9 @@ class WorkspaceService:
             "aiAssessments": [],
         }
         transition(row, "review_required")
+        from app.services.languages import LanguageService
+
+        LanguageService(self.session, self.teacher).initialize(row)
         self.audit("announcement.review_required", row, revision=row.revision, mode="manual")
         self.commit()
         return self.announcement_data(row)
@@ -521,7 +524,12 @@ class WorkspaceService:
                     "No selected parents currently have granted consent and active enrollment.",
                     422,
                 )
+            from app.services.languages import LanguageService
+
+            approved_versions = LanguageService(self.session, self.teacher).approval_versions(row)
             row.approved_at = utcnow()
+            for translation in approved_versions:
+                translation.approved_at = row.approved_at
             data["approvedAt"] = row.approved_at.isoformat()
             row.verified_text = row.original_text
             for name in ("event", "date", "time", "location", "numbers", "source_text"):

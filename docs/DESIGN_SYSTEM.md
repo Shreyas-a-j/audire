@@ -1,4 +1,4 @@
-# AUDIRE interface system — Phase 4
+# AUDIRE interface system — Phase 5
 
 ## Direction
 
@@ -21,7 +21,7 @@ A school communication workspace should feel like a well-kept teacher’s notebo
 
 Native `<dialog>` supplies modal focus containment and Escape behavior; opening remembers focus and closing restores it. Checkboxes, radio buttons, selects, textarea and buttons remain native keyboard controls. The editor accepts normal input/composition/paste events and external dictation; no key sequence or microphone permission is intercepted.
 
-`verification-parts.tsx` provides event fields, an absolute date/time summary in IST, original text, translated/back-translated comparison and an explicit pending audio preview. Teacher approval is a separate confirmation dialog and cannot enable dispatch.
+`verification-parts.tsx` provides event fields, an absolute date/time summary in IST, original text, language preparation and honest audio-source labels. Teacher approval is a separate confirmation dialog and cannot enable dispatch.
 
 ## Navigation
 
@@ -46,13 +46,20 @@ The desktop sidebar becomes a modal navigation menu on smaller screens. Tables b
 - `lib/demo-data.ts` now supplies language labels, the judge’s sample text, authored translation previews and retired Phase 2 fixture exports used by the legacy unit tests. Live roster, draft, history and delivery data come from the API; preview banners identify anything that is not a database record.
 - `lib/workflow.ts` contains persistent draft validation, server-backed eligibility and IST date/time helpers. `workspace-provider.tsx` owns API-loaded classrooms/parents/announcements, the active announcement, tab state, notifications and display preferences. Local storage stores only display preferences and an optional active-announcement identifier; it is never approval authority.
 - Save/Process/Review/Approve persist through the API. Editing is held in the tab until one of those actions; leaving with unsaved changes has a warning. Every draft/audience/priority/language edit requires the current revision and clears review. Editing event details clears review checks. A stale revision surfaces a conflict instead of overwriting a newer record.
-- “Process” saves the draft and invokes structured extraction. Review displays actual provider mode, creation-time IST reference, initially missing facts and deterministic checks. Teachers can edit all suggested fields and save to recalculate checks. Unresolved failed checks block approval. Local parsing supports limited English formats. Translation, back-translation and audio remain pending.
+- “Process” saves the draft and invokes structured extraction. Review displays actual provider mode, creation-time IST reference, initially missing facts and deterministic checks. Teachers can edit all suggested fields and save to recalculate checks. Unresolved failed checks block approval. Local parsing supports limited English formats. `language-preparation.tsx` retrieves revision-pinned language records, edits text, shows provider/reference/critical checks, plays private WAVs and offers matching browser voices.
 - Dates and times are confirmed as absolute school-local values and displayed in Asia/Kolkata. Inputs reject invalid calendar dates and time values before approval, and the server validates them again.
 - Answered is a call state. Acknowledged and callback requested are response states. The UI displays both independently; no answer event implies acknowledgement.
-- Classroom/parent create-edit, enrollment, consent and draft/approval persistence are enabled. Audio preview, translation, real retry/callback, dispatch and external-provider actions remain disabled with visible pending labels. No client credentials or unsupported Wispr Flow API are introduced.
+- Classroom/parent create-edit, enrollment, consent and draft/approval persistence are enabled. Sarvam translation/back-translation/audio controls require configured credentials; exact pre-translated samples and bundled audio work keylessly. Arbitrary notices require manual translation without a provider. Real telephony retry/callback and dispatch remain pending. No client credentials or unsupported Wispr Flow API are introduced.
 
 ## Accessibility and verification
 
 Use visible focus outlines, semantic landmarks/headings, explicitly labelled native fields and non-color status text. Source/editor text uses the chosen language; translated text and English back-translations have separate language attributes for assistive technology. Honor system reduced motion and the optional browser preference. Keep notifications in normal document flow so they do not cover controls. Native dialog containment and route-heading focus support keyboard navigation.
 
 Run `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typecheck --prefix frontend`, and `npm run build --prefix frontend`. Exercise demo entry, classroom create/edit/archive, parent create/edit with consent filtering, sample/custom draft save and reopen, process → manual review → approve, revision-conflict handling, empty filters, mobile navigation and focus restoration. Run `./scripts/test.sh`, `docker compose up --build -d --wait`, `./scripts/smoke.sh` and `./scripts/check_persistence.sh` to verify persistence, proxy and container behavior.
+
+
+## Phase 5 language and audio interaction
+
+The verification screen keeps its existing hierarchy. A language selector marks required versus optional recipient languages. Text editing clears readiness until Save or Confirm; source copies and approved versions are read-only. Provenance labels distinguish predefined translations, manual text, actual Sarvam responses, authored sample references and actual live back-translations. A native details disclosure exposes normalized expected/actual values. Critical failures block language confirmation and final approval; coverage/unavailable-back-translation warnings still require explicit teacher review.
+
+Native `<audio controls>` exposes stored WAVs with transcript fields and measured duration. The bundled synthetic sample is labelled CC0/eSpeak NG, not live Sarvam. Browser speech has separate Listen/Stop controls and reports the actual compatible voice or its absence. Changing language/text or leaving the screen cancels browser playback. Unsaved translations hide obsolete stored audio. The component reports readiness back to final approval; server checks remain authoritative. Provider requests show an indeterminate busy status and preserve saved records on failure.

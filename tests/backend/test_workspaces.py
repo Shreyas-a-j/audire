@@ -299,6 +299,9 @@ def test_processing_manual_review_approval_and_edit_invalidation(client, seeded)
         client.put(url + "/review", json={"revision": 1, "review": {"revision": 1}}).status_code
         == 200
     )
+    from language_helpers import confirm_notebook_languages
+
+    confirm_notebook_languages(client, url)
     approved = client.post(url + "/approve", json={"revision": 1, "review": review_body()})
     assert approved.status_code == 200, approved.text
     assert approved.json()["status"] == "approved"

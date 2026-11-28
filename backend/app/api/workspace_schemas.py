@@ -123,3 +123,41 @@ class SessionOutput(WireModel):
     teacher: Identity
     school: Identity
     expires_at: str
+
+
+class LanguageVersionInput(RevisionInput):
+    version: int = Field(ge=1)
+
+
+class TranslationEdit(LanguageVersionInput):
+    text: str = Field(max_length=5000)
+    reviewed: bool = False
+
+
+class LanguageVersionOutput(WireModel):
+    language: Language
+    version: int
+    text: str | None
+    provider: str
+    status: str
+    back_translation: str | None
+    back_translation_provider: str | None
+    checks: list[dict]
+    reviewed_at: str | None
+    approved_at: str | None
+    audio_url: str | None
+    audio_provider: str | None
+    audio_duration: float | None
+    audio_settings: dict | None
+    error: str | None
+
+
+class LanguagePreparationOutput(WireModel):
+    revision: int
+    source_language: Language
+    original: str
+    required_languages: list[Language]
+    live_translation_configured: bool
+    live_speech_configured: bool
+    speech_model: str
+    versions: list[LanguageVersionOutput]

@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Response
+from fastapi.responses import FileResponse
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
@@ -12,11 +13,15 @@ from app.api.workspace_schemas import (
     DeliveryOutput,
     DraftInput,
     DraftUpdate,
+    Language,
+    LanguagePreparationOutput,
+    LanguageVersionInput,
     ParentInput,
     ParentOutput,
     ReviewInput,
     RevisionInput,
     SessionOutput,
+    TranslationEdit,
 )
 from app.core.config import Settings, get_settings
 from app.db.session import get_session
@@ -30,6 +35,7 @@ from app.services.demo_session import (
     ensure_demo,
     session_data,
 )
+from app.services.languages import LanguageService
 from app.services.workspace import WorkspaceService
 
 router = APIRouter(prefix="/api/v1", tags=["persistent-demo"])
@@ -187,3 +193,108 @@ def cancel_announcement(
 @router.get("/deliveries", response_model=list[DeliveryOutput])
 def deliveries(session: Database, teacher: Actor) -> list[dict]:
     return WorkspaceService(session, teacher).deliveries()
+
+
+@router.get("/announcements/{identifier}/translations", response_model=LanguagePreparationOutput)
+def language_versions(
+    identifier: UUID, session: Database, teacher: Actor, settings: Configuration
+) -> dict:
+    return LanguageService(session, teacher, settings).read(identifier)
+
+
+@router.post(
+    "/announcements/{identifier}/translations/prepare", response_model=LanguagePreparationOutput
+)
+def prepare_languages(
+    identifier: UUID,
+    body: RevisionInput,
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+) -> dict:
+    return LanguageService(session, teacher, settings).prepare(identifier, body.revision)
+
+
+@router.put(
+    "/announcements/{identifier}/translations/{language}", response_model=LanguagePreparationOutput
+)
+def edit_translation(
+    identifier: UUID,
+    language: Language,
+    body: TranslationEdit,
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+) -> dict:
+    return LanguageService(session, teacher, settings).save(
+        identifier, language, body.revision, body.version, body.text, body.reviewed
+    )
+
+
+@router.post(
+    "/announcements/{identifier}/translations/{language}/generate",
+    response_model=LanguagePreparationOutput,
+)
+def translate_language(
+    identifier: UUID,
+    language: Language,
+    body: LanguageVersionInput,
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+) -> dict:
+    return LanguageService(session, teacher, settings).generate(
+        identifier, language, body.revision, body.version
+    )
+
+
+@router.post(
+    "/announcements/{identifier}/translations/{language}/back-translate",
+    response_model=LanguagePreparationOutput,
+)
+def back_translate_language(
+    identifier: UUID,
+    language: Language,
+    body: LanguageVersionInput,
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+) -> dict:
+    return LanguageService(session, teacher, settings).back_translate(
+        identifier, language, body.revision, body.version
+    )
+
+
+@router.post(
+    "/announcements/{identifier}/translations/{language}/audio",
+    response_model=LanguagePreparationOutput,
+)
+def prepare_audio(
+    identifier: UUID,
+    language: Language,
+    body: LanguageVersionInput,
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+) -> dict:
+    return LanguageService(session, teacher, settings).generate_audio(
+        identifier, language, body.revision, body.version
+    )
+
+
+@router.get("/announcements/{identifier}/translations/{language}/audio")
+def read_audio(
+    identifier: UUID,
+    language: Language,
+    session: Database,
+    teacher: Actor,
+    settings: Configuration,
+    version: int,
+    revision: int,
+) -> FileResponse:
+    path = LanguageService(session, teacher, settings).audio(
+        identifier, language, revision, version
+    )
+    return FileResponse(
+        path, media_type="audio/wav", headers={"Cache-Control": "private, no-store"}
+    )

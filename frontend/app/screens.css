@@ -1152,3 +1152,34 @@
     transform: rotate(360deg);
   }
 }
+
+/* Revision-pinned multilingual preparation uses the existing paper components. */
+.translation-editor {
+  min-height: 180px;
+  width: 100%;
+  resize: vertical;
+  line-height: 1.8;
+}
+.language-checks {
+  border-block: 1px solid var(--border);
+  padding-block: 14px;
+}
+.language-checks summary {
+  cursor: pointer;
+  color: var(--forest);
+  font-size: var(--text-xs);
+}
+.language-check-row {
+  border-top: 1px solid var(--border);
+  padding-block: 12px;
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+.language-check-row p {
+  margin-top: 5px;
+}
+audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}

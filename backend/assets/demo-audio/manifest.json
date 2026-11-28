@@ -1,0 +1,58 @@
+{
+  "parent-meeting-2026": {
+    "en": {
+      "file": "meeting-en.wav",
+      "durationSeconds": 17.202
+    },
+    "hi": {
+      "file": "meeting-hi.wav",
+      "durationSeconds": 17.636
+    },
+    "kn": {
+      "file": "meeting-kn.wav",
+      "durationSeconds": 22.642
+    }
+  },
+  "seed-parent-meeting": {
+    "en": {
+      "file": "seed-parent-meeting-en.wav",
+      "durationSeconds": 4.682
+    },
+    "hi": {
+      "file": "seed-parent-meeting-hi.wav",
+      "durationSeconds": 4.65
+    },
+    "kn": {
+      "file": "seed-parent-meeting-kn.wav",
+      "durationSeconds": 6.135
+    }
+  },
+  "seed-reading": {
+    "en": {
+      "file": "seed-reading-en.wav",
+      "durationSeconds": 4.085
+    },
+    "hi": {
+      "file": "seed-reading-hi.wav",
+      "durationSeconds": 4.019
+    },
+    "kn": {
+      "file": "seed-reading-kn.wav",
+      "durationSeconds": 5.909
+    }
+  },
+  "seed-sports": {
+    "en": {
+      "file": "seed-sports-en.wav",
+      "durationSeconds": 4.779
+    },
+    "hi": {
+      "file": "seed-sports-hi.wav",
+      "durationSeconds": 4.353
+    },
+    "kn": {
+      "file": "seed-sports-kn.wav",
+      "durationSeconds": 6.332
+    }
+  }
+}
