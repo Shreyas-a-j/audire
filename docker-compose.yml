@@ -27,7 +27,7 @@ services:
 
   backend:
     <<: *backend
-    environment:
+    environment: &backend-environment
       DATABASE_URL: postgresql+psycopg://audire:audire_local@db:5432/audire
       DEMO_MODE: ${DEMO_MODE:-true}
       SEED_DEMO: ${SEED_DEMO:-true}
@@ -38,6 +38,14 @@ services:
       SARVAM_SPEECH_MODEL: ${SARVAM_SPEECH_MODEL:-bulbul:v3}
       SARVAM_SPEAKER: ${SARVAM_SPEAKER:-shubh}
       AUDIO_STORAGE_PATH: /var/lib/audire/audio
+      LIVE_CALLING_ENABLED: ${LIVE_CALLING_ENABLED:-false}
+      LIVE_ONBOARDING_CONFIRMED: ${LIVE_ONBOARDING_CONFIRMED:-false}
+      TELEPHONY_PROVIDER: ${TELEPHONY_PROVIDER:-simulation}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_VOICE_NUMBER: ${TWILIO_VOICE_NUMBER:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      LIVE_ALLOWED_NUMBERS: ${LIVE_ALLOWED_NUMBERS:-}
       AI_API_KEY: ${AI_API_KEY:-}
       TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
       SPEECH_API_KEY: ${SPEECH_API_KEY:-}
@@ -55,6 +63,23 @@ services:
       timeout: 4s
       retries: 20
       start_period: 15s
+    restart: unless-stopped
+
+  worker:
+    <<: *backend
+    environment: *backend-environment
+    command: [python, -m, app.delivery.worker]
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - audio_data:/var/lib/audire/audio
+    healthcheck:
+      test: [CMD, python, -m, app.delivery.worker, --healthcheck]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
     restart: unless-stopped
 
   frontend:

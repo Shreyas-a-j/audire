@@ -47,14 +47,4 @@ export type ApiAnnouncement = Draft & {
   recipientCount: number;
   review: Review | null;
 };
-export type ApiDelivery = {
-  id: string;
-  parentId: string;
-  parentName: string;
-  language: Language;
-  call: string;
-  response: string;
-  attemptedAt: string | null;
-  detail: string;
-  announcementTitle: string;
-};
+export type { DeliveryRecord as ApiDelivery } from "./delivery-types";

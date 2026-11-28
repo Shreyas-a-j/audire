@@ -128,6 +128,11 @@ export function Notice({
 const statusMap = {
   pending: { label: "Pending", Icon: Clock3, tone: "neutral" },
   dialling: { label: "Dialling", Icon: PhoneCall, tone: "blue" },
+  ringing: { label: "Ringing", Icon: PhoneCall, tone: "blue" },
+  no_answer: { label: "No answer", Icon: PhoneMissed, tone: "amber" },
+  declined: { label: "Call declined", Icon: PhoneOff, tone: "amber" },
+  dispatching: { label: "Dispatching", Icon: PhoneCall, tone: "blue" },
+  approved: { label: "Approved", Icon: CheckCheck, tone: "green" },
   answered: { label: "Answered", Icon: Phone, tone: "blue" },
   acknowledged: { label: "Acknowledged", Icon: CheckCheck, tone: "green" },
   unanswered: { label: "Unanswered", Icon: PhoneMissed, tone: "amber" },

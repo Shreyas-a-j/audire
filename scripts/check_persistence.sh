@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 probe_dir=$(mktemp -d)
 trap 'rm -rf "$probe_dir"' EXIT
 python3 scripts/workflow_probe.py create "$probe_dir"
+python3 scripts/delivery_probe.py create "$probe_dir"
 probe_id=$(python3 -c 'import uuid; print(uuid.uuid4())')
 docker compose exec -T backend python - "$probe_id" <<'PY'
 import sys
@@ -43,4 +44,5 @@ marker_file.unlink()
 print('PASS independent database and audio-volume markers survived full container recreation; probes removed')
 PY
 python3 scripts/workflow_probe.py verify "$probe_dir"
+python3 scripts/delivery_probe.py verify "$probe_dir"
 ./scripts/smoke.sh

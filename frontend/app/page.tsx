@@ -171,7 +171,7 @@ export default async function Welcome() {
       </section>
       <footer className="welcome-footer">
         <span>AUDIRE · Listen. Understand. Connect.</span>
-        <span>Phase 05 / 09 · Multilingual preparation</span>
+        <span>Phase 06 / 09 · Interactive delivery simulation</span>
         <a href="/settings">
           Integration status <ArrowRight size={14} aria-hidden="true" />
         </a>

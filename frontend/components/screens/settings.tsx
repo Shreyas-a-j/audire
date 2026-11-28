@@ -247,9 +247,14 @@ export default function Settings() {
                   <Languages size={18} aria-hidden="true" />
                   <span>
                     <strong>{title}</strong>
-                    <small>No live provider connected</small>
+                    <small>
+                      PostgreSQL worker and parent simulator available; live
+                      Twilio requires server activation and is unverified
+                    </small>
                   </span>
-                  <span className="status status-neutral">Pending</span>
+                  <span className="status status-neutral">
+                    Simulation ready
+                  </span>
                 </div>
               ))}
             </div>
@@ -257,7 +262,8 @@ export default function Settings() {
           <Notice title="Credentials stay on the server.">
             Gemini extraction is optional and configured on the server. Local
             processing works without credentials. Sarvam translation and speech
-            are optional server integrations. Telephony remains pending.
+            are optional server integrations. The simulator works without keys;
+            live telephony remains explicitly gated and unverified.
           </Notice>
           <div className="settings-principle">
             <ShieldCheck size={23} aria-hidden="true" />

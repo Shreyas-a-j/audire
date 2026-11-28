@@ -103,14 +103,28 @@ class AnnouncementOutput(DraftInput):
 
 class DeliveryOutput(WireModel):
     id: UUID
+    announcement_id: UUID
+    revision: int
     parent_id: UUID
     parent_name: str
     language: Language
-    call: Literal["pending", "dialling", "answered", "unanswered", "failed"]
+    mode: Literal["fixture", "simulation", "live"]
+    call: str
     response: Literal["awaiting", "acknowledged", "callback_requested"]
+    status: str
+    callback_requested: bool
+    answered_before: bool
     attempted_at: str | None
     detail: str
     announcement_title: str
+    attempt: dict | None
+    job_state: str | None
+    next_attempt_at: str | None
+    error: str | None
+    text: str | None
+    audio_url: str | None
+    audio_provider: str | None
+    can_retry: bool
 
 
 class Identity(WireModel):
@@ -161,3 +175,20 @@ class LanguagePreparationOutput(WireModel):
     live_speech_configured: bool
     speech_model: str
     versions: list[LanguageVersionOutput]
+
+
+class DispatchInput(RevisionInput):
+    mode: Literal["simulation", "live"] = "simulation"
+
+
+class SimulationEventInput(WireModel):
+    event_id: UUID
+    attempt_id: UUID
+    expected_sequence: int = Field(ge=0)
+    action: Literal[
+        "answer", "decline", "acknowledge", "repeat", "callback", "end", "no_answer", "fail"
+    ]
+
+
+class RetryDeliveryInput(WireModel):
+    attempt_id: UUID

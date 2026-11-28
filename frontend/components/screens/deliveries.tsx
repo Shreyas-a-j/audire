@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CheckCheck, Phone, RefreshCw, Search } from "lucide-react";
 import {
   Button,
@@ -16,33 +16,34 @@ import {
 } from "../ui/primitives";
 import { apiRequest } from "../../lib/api-client";
 import type { ApiDelivery } from "../../lib/api-types";
+import { useDeliveryFeed } from "../use-delivery-feed";
+import DispatchControls from "../dispatch-controls";
+import DeliveryProgress from "../delivery-progress";
 import { languages } from "../../lib/demo-data";
 import { formatTime } from "../../lib/format";
-export default function Deliveries() {
-  const [records, setRecords] = useState<ApiDelivery[]>([]),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState<string | null>(null),
-    [query, setQuery] = useState(""),
+export default function Deliveries({ initialId = "" }: { initialId?: string }) {
+  const { records, summary, loading, error, refresh } = useDeliveryFeed();
+  const [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
-    [selected, setSelected] = useState<ApiDelivery | null>(null);
-  async function load() {
-    setLoading(true);
+    [selected, setSelected] = useState<ApiDelivery | null>(null),
+    [actionError, setActionError] = useState("");
+  const current = records.find((row) => row.id === selected?.id);
+  const currentSelection = selected ? { ...selected, ...current } : null;
+  async function retry() {
+    if (!currentSelection?.attempt) return;
     try {
-      setRecords(await apiRequest<ApiDelivery[]>("/deliveries"));
-      setError(null);
+      await apiRequest(`/deliveries/${currentSelection.id}/retry`, {
+        method: "POST",
+        body: JSON.stringify({ attemptId: currentSelection.attempt.id }),
+      });
+      setSelected(null);
+      refresh();
     } catch (error) {
-      setError(
-        error instanceof Error
-          ? error.message
-          : "Delivery records could not be loaded.",
+      setActionError(
+        error instanceof Error ? error.message : "Retry could not be queued.",
       );
-    } finally {
-      setLoading(false);
     }
   }
-  useEffect(() => {
-    void load();
-  }, []);
   const display = (item: ApiDelivery) =>
     ["awaiting", "pending"].includes(item.response) ? item.call : item.response;
   const filtered = records.filter(
@@ -57,28 +58,19 @@ export default function Deliveries() {
       <PageHeading
         eyebrow="Delivery & understanding"
         title="A call connects. A response confirms."
-        description="Historical database records keep call transport and parent acknowledgement separate."
+        description="Persistent delivery jobs and parent responses update automatically every 2 seconds."
         action={
           <div className="button-group">
-            <Button
-              variant="secondary"
-              disabled={loading}
-              onClick={() => void load()}
-            >
+            <Button variant="secondary" disabled={loading} onClick={refresh}>
               <RefreshCw size={16} aria-hidden="true" />
               Refresh records
-            </Button>
-            <Button disabled variant="secondary">
-              Retry calls · pending
             </Button>
           </div>
         }
       />
-      <Notice title="Stored demonstration records · calling disabled">
-        These records come from the school database, including fictional seeded
-        call history. No new call, callback or outbound job can be dispatched in
-        this phase.
-      </Notice>
+      <DispatchControls initialId={initialId} onQueued={refresh} />
+      <DeliveryProgress summary={summary} error={error} />
+      {actionError && <Notice variant="warning">{actionError}</Notice>}
       <div className="delivery-explainer">
         <div>
           <Phone size={20} aria-hidden="true" />
@@ -116,13 +108,7 @@ export default function Deliveries() {
           >
             <option value="all">All statuses</option>
             {[
-              "pending",
-              "dialling",
-              "answered",
-              "acknowledged",
-              "unanswered",
-              "failed",
-              "callback_requested",
+              "pending", "dialling", "ringing", "answered", "no_answer", "declined", "failed", "cancelled", "acknowledged", "callback_requested",
             ].map((status) => (
               <option key={status} value={status}>
                 {status.replaceAll("_", " ")}
@@ -186,7 +172,21 @@ export default function Deliveries() {
                         <td data-label="Details">
                           <Button
                             variant="ghost"
-                            onClick={() => setSelected(item)}
+                            onClick={async () => {
+                              try {
+                                setSelected(
+                                  await apiRequest<ApiDelivery>(
+                                    `/deliveries/${item.id}`,
+                                  ),
+                                );
+                              } catch (error) {
+                                setActionError(
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Delivery detail unavailable.",
+                                );
+                              }
+                            }}
                             aria-label={`View delivery for ${item.parentName}`}
                           >
                             View details
@@ -200,7 +200,7 @@ export default function Deliveries() {
             ) : (
               <EmptyState
                 title="No delivery records match"
-                description="Try another filter. New announcements are not dispatched in this phase."
+                description="Try another filter. Queue an approved announcement above to create a simulated batch."
                 action={
                   <Button
                     variant="secondary"
@@ -222,7 +222,11 @@ export default function Deliveries() {
           [
             "pending",
             "dialling",
+            "ringing",
             "answered",
+            "no_answer",
+            "declined",
+            "cancelled",
             "acknowledged",
             "unanswered",
             "failed",
@@ -235,45 +239,67 @@ export default function Deliveries() {
       <Dialog
         open={!!selected}
         onClose={() => setSelected(null)}
-        title="Stored delivery record"
-        description="Historical demonstration data from the school database."
+        title="Delivery and call attempts"
+        description="Recorded transport and explicit parent-response evidence. Simulation never uses a telephone network."
       >
-        {selected && (
+        {currentSelection && (
           <>
             <dl className="detail-list">
               <div>
                 <dt>Parent</dt>
-                <dd>{selected.parentName}</dd>
+                <dd>{currentSelection.parentName}</dd>
               </div>
               <div>
                 <dt>Announcement</dt>
-                <dd>{selected.announcementTitle}</dd>
+                <dd>{currentSelection.announcementTitle}</dd>
               </div>
               <div>
                 <dt>Call status</dt>
                 <dd>
-                  <StatusBadge status={selected.call} />
+                  <StatusBadge status={currentSelection.call} />
                 </dd>
               </div>
               <div>
                 <dt>Parent response</dt>
                 <dd>
-                  <StatusBadge status={selected.response} />
+                  <StatusBadge status={currentSelection.response} />
                 </dd>
               </div>
               <div>
                 <dt>Last attempt</dt>
                 <dd>
-                  {selected.attemptedAt
-                    ? formatTime(selected.attemptedAt)
+                  {currentSelection.attemptedAt
+                    ? formatTime(currentSelection.attemptedAt)
                     : "No attempt recorded"}
                 </dd>
               </div>
             </dl>
-            <Notice>{selected.detail}</Notice>
+            <Notice>{currentSelection.detail}</Notice>
+            {selected?.attempts?.map((attempt) => (
+              <p key={attempt.id}>
+                Attempt {attempt.number}: {attempt.state} ·{" "}
+                {attempt.answeredAt ? "answered" : "not answered"} · repeat
+                requests: {attempt.repeatCount}
+              </p>
+            ))}
+            {selected?.events?.length ? (
+              <details>
+                <summary>Persisted call events</summary>
+                {selected.events.map((event) => (
+                  <p key={event.id}>
+                    {event.action} ·{" "}
+                    {event.accepted ? "applied" : `ignored: ${event.reason}`}
+                  </p>
+                ))}
+              </details>
+            ) : null}
             <div className="dialog-actions">
-              <Button variant="secondary" disabled>
-                Call / callback · pending
+              <Button
+                variant="secondary"
+                disabled={!currentSelection.canRetry}
+                onClick={() => void retry()}
+              >
+                Queue controlled retry
               </Button>
               <Button onClick={() => setSelected(null)}>Done</Button>
             </div>

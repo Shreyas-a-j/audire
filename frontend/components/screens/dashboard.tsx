@@ -1,5 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
+import { useDeliveryFeed } from "../use-delivery-feed";
+import DeliveryProgress from "../delivery-progress";
 import {
   ArrowRight,
   AudioLines,
@@ -20,6 +23,8 @@ import {
   Panel,
   PreviewLabel,
   StatusBadge,
+  Field,
+  Select,
 } from "../ui/primitives";
 import { languages } from "../../lib/demo-data";
 import type { Language } from "../../lib/types";
@@ -33,6 +38,8 @@ export default function Dashboard() {
     loadError,
     refreshData,
   } = useWorkspace();
+  const [deliveryFilter, setDeliveryFilter] = useState("");
+  const feed = useDeliveryFeed(deliveryFilter, false);
   if (!ready) return <PageSkeleton />;
   if (loadError)
     return (
@@ -51,20 +58,20 @@ export default function Dashboard() {
       Icon: FileText,
     },
     {
-      label: "Sample deliveries",
-      value: s?.deliveries,
-      detail: "Fictional delivery records",
+      label: "Recipient deliveries",
+      value: feed.summary?.total,
+      detail: "Stored fixture / simulated delivery records",
       Icon: Phone,
     },
     {
       label: "Calls answered",
-      value: s?.answered_calls,
+      value: feed.summary?.answered,
       detail: "A connection, not a confirmation",
       Icon: AudioLines,
     },
     {
       label: "Acknowledged",
-      value: s?.acknowledged_deliveries,
+      value: feed.summary?.acknowledged,
       detail: "Explicit parent confirmation",
       Icon: CheckCheck,
     },
@@ -103,6 +110,24 @@ export default function Dashboard() {
           </div>
         ))}
       </dl>
+      <Field
+        label="Delivery progress for announcement"
+        htmlFor="dashboard-delivery-filter"
+      >
+        <Select
+          id="dashboard-delivery-filter"
+          value={deliveryFilter}
+          onChange={(event) => setDeliveryFilter(event.target.value)}
+        >
+          <option value="">All announcements</option>
+          {announcements.map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.title} · {row.status}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <DeliveryProgress summary={feed.summary} error={feed.error} />
       <div className="compose-invitation">
         <div className="invitation-icon">
           <PenLine size={23} aria-hidden="true" />

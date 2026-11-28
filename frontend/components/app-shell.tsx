@@ -17,6 +17,7 @@ import {
   Menu,
   PenLine,
   PhoneCall,
+  Smartphone,
   Settings2,
   ShieldCheck,
   Users,
@@ -33,6 +34,7 @@ const navigation = [
   { href: "/parents", label: "Parents", Icon: Users },
   { href: "/history", label: "Announcement history", Icon: History },
   { href: "/deliveries", label: "Delivery tracker", Icon: PhoneCall },
+  { href: "/simulator", label: "Parent phone simulator", Icon: Smartphone },
   { href: "/settings", label: "Settings & integrations", Icon: Settings2 },
 ];
 export function Brand() {
@@ -164,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <LogOut size={17} aria-hidden="true" />
             Welcome screen
           </Link>
-          <p className="phase-label">AUDIRE · Phase 05 / 09</p>
+          <p className="phase-label">AUDIRE · Phase 06 / 09</p>
         </div>
       </aside>
       <div className="workspace-body">

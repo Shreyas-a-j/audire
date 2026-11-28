@@ -1,5 +1,58 @@
 # AUDIRE implementation progress
 
+## Phase 6 — persistent delivery, parent phone simulator and optional telephony
+
+Implemented on 28 November 2026. Prior teacher access, design, CRUD, extraction, verification and multilingual/audio preparation are preserved. This phase completes the keyless end-to-end demonstration. **Real telephone calling remains disabled by default and unverified.**
+
+### Completed functionality
+
+- Revision-pinned delivery orchestration revalidates current teacher approval, deterministic source checks, reviewed/approved required-language versions, stored audio, current granted consent, active classroom/enrollment and recipient selection. All batch checks precede commit; duplicate dispatch returns the same records. Demo contacts can only enter simulation and have no dialable phone numbers.
+- Persistent PostgreSQL `DeliveryJob` queue and separate worker service; no Redis. Migration `0005_delivery` adds job/event tables, composite tenant/attempt constraints, delivery modes, callback evidence and attempt sequence/repeat counters. Four-service Compose starts without `.env` or keys, with shared persistent audio and worker database-cycle heartbeat health checks.
+- Distinct pending/dialling/ringing/answered/acknowledged/callback/no-answer/declined/failed/cancelled presentation, with transport and acknowledgement stored separately. Individual attempts retain chronology. Answer/end never acknowledge. Explicit key 1 saves a ParentResponse; key 2 saves repeat evidence; key 3 saves callback evidence without acknowledgement.
+- Mandatory interactive **Parent phone simulator**: select actual queued notice and fictional parent, answer/decline, play the saved English/Hindi/Kannada language WAV, use keypad or keyboard 1/2/3, end unacknowledged, or exercise no-answer/failure paths. All actions use backend events, not local status animation. Provenance and simulation labels remain explicit.
+- Two-second polling on dashboard, tracker and simulator, with bounded non-overlapping requests and last-data error notices. Eight progress measures cover current eligible recipients, acknowledgements, answered/unacknowledged, unanswered/declined, failure, callback, follow-up and active work. Tracker provides per-attempt/event detail and bounded retry.
+- Transactional row locks, refreshed ORM reads, unique event IDs, expected sequences, provider sequences and attempt binding protect duplicate/stale events and acknowledgement monotonicity. Accepted and ignored events persist. Current consent/enrollment/language policy is rechecked before attempts/events; ineligible active work is cancelled. Audit actions avoid credentials and parent details.
+- Controlled no-answer retry/backoff and explicit retries, with at most three attempts. Ten repeats per attempt and a ten-minute active-call ceiling bound simulation work. Explicit transport retry can reopen completed → dispatching while preserving approved content/revision. Completion never means all parents acknowledged.
+- Optional documented Twilio REST/TwiML adapter: outbound submission, progress callbacks, Gather DTMF, Play stored audio, default form HMAC authentication, account/CallSid binding, short-lived signed media and `Record=false`. It requires explicit flags, onboarding attestation, HTTPS origin, allowlisted non-demo destination and non-demo school/contact. Demo access never authorizes live dispatch. Live quiet hours are 09:00–18:00 Asia/Kolkata.
+- Live submission commits an uncertainty marker before network I/O; crash/timeout/lost callback becomes `reconcile`, never blind outbound POST replay. Existing-call termination is best effort. Callback handlers are separate from the cookie proxy, disabled by default and bounded in size. Provider/proxy errors preserve the request-ID envelope.
+
+### Actual verification results
+
+| Check | Command / method | Actual result |
+| --- | --- | --- |
+| Backend, constraints, API, event and adapter tests | `./scripts/test.sh` | **121 passed in 21.67s**, no warnings; no migration drift, downgrade to base/upgrade to head passed, Ruff passed, 54 files formatted |
+| Frontend dependencies | `npm ci --prefix frontend` | Passed |
+| Frontend behaviour | `npm run test --prefix frontend` | **28 passed**, zero failures; keypad eligibility, attempt/sequence event payload and proxy isolation covered |
+| Type checking | `npm run typecheck --prefix frontend` | Passed |
+| Production build | `npm run build --prefix frontend` | Passed, including simulator and both proxy routes |
+| Default Compose/startup | `docker compose config --quiet`; `docker compose up --build -d --wait --wait-timeout 180` | Passed without `.env` or keys; frontend on port 3000, PostgreSQL/backend/frontend/worker healthy at migration `0005_delivery` |
+| Complete Docker workflow and recreation | `./scripts/check_persistence.sh` | Passed: complete three-language call workflow, duplicate-event/dispatch checks, full container recreation, independent database/audio markers, draft/language evidence and call/response persistence |
+| HTTP smoke | `./scripts/smoke.sh` (also executed by the persistence script) | Passed: all nine workspace routes including simulator, sessions/API reads, ranged WAV playback, health/readiness and NULL demo phones |
+| Browser workflow | Actual Chromium UI: queue sample, select Hindi parent, answer, native WAV playback, keyboard 2 then 1, refresh, filter Overview | Passed: repeat confirmed and audio playing at 3.21s of 17.64s, answered/awaiting changed only after key 1 to answered/acknowledged; refresh retained it and dashboard filter reported one acknowledged out of ten deliveries |
+| Responsive/console check | Phone screen at narrow viewport override, restored to desktop | Document client/scroll widths both 417px; no horizontal overflow. No captured console errors. Native controls and keyboard keypad exercised; this is not full assistive-technology/cross-browser certification |
+
+The new delivery tests cover answered without acknowledgement, acknowledgement and duplicate response, repeat, callback, declined calls, opt-out, membership/language changes, stale sequences/attempts, invalid approval, missing audio/review, bounded retries and completed-notice transport retry. Telephony tests cover documented HTTP fields/no recording/no replay, published HMAC example, signed keypad/status events, media/account/CallSid binding, late completion/response ordering, malformed signatures/configuration and uncertain-submission recovery. A lock-race regression test confirms a cached CallSid cannot overwrite a newer database binding. Another regression test prevents a cached delivery from overwriting a concurrent acknowledgement.
+
+A complete Docker probe creates three fictional recipients in English/Hindi/Kannada, creates/processes/reviews/approves the exact sample, queues deliveries idempotently, waits for worker attempts, answers all three, reads their actual WAVs, repeats/acknowledges English, ends Hindi without acknowledgement and requests Kannada callback. Its measured summary is total 3, answered 3, acknowledged 1, answered-unacknowledged 2, callback requests 1, follow-ups 2 and active jobs 0. The probe verifies records/session after full container recreation, alongside independent database/audio markers and the prior draft/extraction/language workflow. Probe records are intentionally fictional and remain visible in the demonstration history; marker files/rows are removed. Integration tests run only against the separate tmpfs test database.
+
+Verification exposed test-clock fixtures with future attempt starts versus API wall time; fixtures now use realistic past starts. An old Phase 3 assertion expected dispatch to be absent and now checks real approval rejection. Final race review added explicit post-lock refresh of callback binding. These failures were fixed and the complete suite rerun; all final required checks passed.
+
+### Limitations and remaining work
+
+- **No live account/call was exercised.** Actual outbound carrier acceptance, Indian telecom onboarding, public callback reachability, DTMF/audio delivery and provider-side cancellation races are unverified. HTTP mocks and authenticated local callback tests establish adapter behaviour, not live connectivity. The adapter's spoken keypad prompt is English; localized prompts remain needed.
+- Current access is a scoped demo session, not production authentication. All seeded/demo contacts are categorically blocked from live calls. A production session/contact onboarding path does not exist; configuring credentials cannot turn this demo into real calling.
+- Provider side effects cannot be atomic with consent updates. Immediate policy rechecks and best-effort existing-call cancellation reduce the window; no assertion of guaranteed provider cancellation is made. Uncertain submissions require operator reconciliation; no reconciliation UI/automatic provider lookup is included.
+- Arbitrary notices need manual/live translations and stored speech before dispatch; browser voice previews cannot supply persistent call audio. Bundled sample pronunciation remains mechanical eSpeak NG, clearly labelled.
+- Worker serialization per announcement and two-second polling suit demo scale. High-volume scheduling/rate limits, production monitoring, protected append-only audit storage, backup/retention and audio garbage collection remain unfinished. Callback requests are tracked follow-ups, not automated teacher callbacks.
+- Eligibility and outcome counts have different scopes; outcome measures overlap. Across all announcements, eligibility is unique current parents and outcomes are delivery records. Filter by notice for a recipient-level view.
+
+### Changed areas and Phase 7 recommendations
+
+Changes span migration/models; delivery repository/service/worker/policy/Twilio adapter; scoped simulation and signed provider routes; Compose/config; simulator/navigation/dispatch/progress/polling and tracker/dashboard integration; backend/frontend tests; smoke/full-workflow/persistence scripts; README, agent instructions, architecture, API and design documentation. Git records the exact manifest.
+
+For Phase 7, start from the next agreed specification. Prioritize a follow-up/reconciliation interface, production identity/contact consent onboarding and operational visibility before enabling any real calls. Validate the adapter with an approved provider account, controlled allowlisted test contacts and HTTPS callback host, including delayed-event order, revocation during submission and localized prompts. Keep the keyless simulator as the regression path.
+
+
 ## Phase 5 — multilingual preparation and audio generation
 
 Implemented on 28 November 2026. Existing styling, demonstration access, CRUD, extraction, consent rules, revision evidence, transport/acknowledgement separation and keyless Docker startup are retained. No telephony was enabled.

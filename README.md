@@ -1,6 +1,6 @@
 # AUDIRE
 
-Voice-first school-to-parent communication for Indian schools. **Phases 1–5 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
+Voice-first school-to-parent communication for Indian schools. **Phases 1–6 of 9:** a runnable local foundation and complete frontend interface, with PostgreSQL storage, safe fictional fixtures, and provider interfaces.
 
 ## Start
 
@@ -31,11 +31,11 @@ The backend waits for PostgreSQL, takes a startup advisory lock, applies Alembic
 
 ## Persistent demonstration application
 
-Enter the teacher demo from the welcome page. All main screens are available through desktop or mobile navigation: Overview, Announcement studio, Verification, Classrooms, Parents, History, Delivery tracker, and Settings.
+Enter the teacher demo from the welcome page. All main screens are available through desktop or mobile navigation: Overview, Announcement studio, Verification, Classrooms, Parents, History, Delivery tracker, Parent phone simulator, and Settings.
 
 Try the judge’s sample in the studio, process it, confirm the review checks, and save a demo approval. Processing extracts supported details with a local deterministic parser by default. Review every field, correct missing details, save verification to rerun checks, and confirm teacher approval. The language panel offers predefined translations and playable audio for the exact judge’s sample. Review and confirm English, Hindi and Kannada before final approval. Use the installed Wispr Flow app to dictate into the normal text field; AUDIRE does not record audio or use a Wispr API.
 
-Start the password-free demonstration teacher session from the welcome screen. Classrooms, parent profiles, enrollments, announcement drafts and manual approvals are stored in PostgreSQL and survive refreshes/restarts. Display preferences remain browser-only. Unknown or revoked consent is excluded from eligible recipients. Approval does not place calls. Available roster/history/delivery records come from the backend; keyless samples/manual language preparation are available and telephony remains disconnected. See [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) for routes, components and interaction boundaries.
+Start the password-free demonstration teacher session from the welcome screen. Classrooms, parent profiles, enrollments, announcement drafts and manual approvals are stored in PostgreSQL and survive refreshes/restarts. Display preferences remain browser-only. Unknown or revoked consent is excluded from eligible recipients. Approval does not place calls. Available roster/history/delivery records come from the backend; keyless samples/manual language preparation and durable simulated calls are available. The simulator uses saved backend events; real calling is disabled by default. See [DESIGN_SYSTEM](docs/DESIGN_SYSTEM.md) for routes, components and interaction boundaries.
 
 ## What is included
 
@@ -44,7 +44,7 @@ Start the password-free demonstration teacher session from the welcome screen. C
 - SQLAlchemy models and a reversible, explicit initial Alembic migration for School and all eleven requested communication entities.
 - One fictional school, one teacher, three classrooms, thirty parents and enrollments, three announcements, nine translations, thirty deliveries/call attempts, ten responses, and one initialization audit event.
 - Ten parent language preferences each for English (`en`), Hindi (`hi`) and Kannada (`kn`). Twenty sample calls were answered; only ten announcements were acknowledged.
-- Strict announcement extraction, deterministic verification and optional Gemini REST adapter, with local fallback. Multilingual preparation adds optional Sarvam translation/back-translation and speech, explicitly labelled samples, teacher editing, private WAV playback and compatible browser voice previews. Telephony remains an isolated placeholder.
+- Strict announcement extraction, deterministic verification and optional Gemini REST adapter, with local fallback. Multilingual preparation adds optional Sarvam translation/back-translation and speech, explicitly labelled samples, teacher editing, private WAV playback and compatible browser voice previews. A PostgreSQL worker drives persistent simulated calls, keypad responses and dashboard progress. An optional Twilio adapter is implemented behind explicit safety gates; real calling remains unverified.
 
 Every demo parent's `phone_e164` is **NULL**. Contact references such as `demo:parent-001` cannot be dialed. Fictional consent does not represent consent by any real person. Repeated startup preserves existing fixture IDs and edits.
 
@@ -58,7 +58,7 @@ Every demo parent's `phone_e164` is **NULL**. Contact references such as `demo:p
 
 `test.sh` validates Compose, builds the test image, runs integration tests against a separate PostgreSQL `audire_test` database on tmpfs, checks migration drift and downgrade/upgrade, and runs Ruff lint/format checks. It does not touch the persistent demo database. `smoke.sh` checks the rendered frontend, backend health/readiness, seeded counts, and absent phone numbers; it needs host Python 3 and the running default demo stack.
 
-`check_persistence.sh` briefly stops and recreates the local stack. Separately committed database and audio-volume markers must survive; both are removed afterward. This proves volume persistence independently of automatic seeding. It also reruns smoke checks. Normal `docker compose down` preserves data; **`docker compose down -v` destroys it**.
+`check_persistence.sh` briefly stops and recreates the local stack. Separately committed database and audio-volume markers must survive; both are removed afterward. This proves volume persistence independently of automatic seeding. It also runs a full create/process/language-review/approve/dispatch workflow, exercises English/Hindi/Kannada call audio and keypad events, verifies those records after recreation, and reruns smoke checks. These probes create clearly fictional test records in the local demo; tests themselves use the separate tmpfs database. Normal `docker compose down` preserves data; **`docker compose down -v` destroys it**.
 
 Frontend checks (Node 24 is used in Docker):
 
@@ -84,7 +84,10 @@ npm run build --prefix frontend
 | `SARVAM_API_KEY` | Unset | Optional live translation/back-translation and speech on explicit user action |
 | `SARVAM_SPEECH_MODEL` / `SARVAM_SPEAKER` | `bulbul:v3` / `shubh` | Optional model and matching speaker, included in the audio cache key |
 | `AUDIO_STORAGE_PATH` | `/var/lib/audire/audio` | Persistent generated audio directory; Compose mounts `audio_data` here |
-| Other provider credentials | Empty / unset | Reserved; cannot activate live calls |
+| `TELEPHONY_PROVIDER` | `simulation` | Only explicit `twilio` can select the optional live adapter |
+| `LIVE_CALLING_ENABLED` / `LIVE_ONBOARDING_CONFIRMED` | `false` / `false` | Both required for live calls, alongside all remaining gates |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_VOICE_NUMBER` | Unset | Optional, backend/worker only |
+| `PUBLIC_BASE_URL` / `LIVE_ALLOWED_NUMBERS` | Unset | HTTPS public root origin and comma-separated approved non-demo E.164 destinations |
 
 With `DEMO_MODE=false`, the frontend shows an explicit unavailable summary, migrations still run, seeding is skipped, and live provider selection fails closed. Turning off demo mode does not delete existing demo data. With `SEED_DEMO=false` on an empty database, the summary returns a clear initialization error while readiness still passes.
 
@@ -111,7 +114,7 @@ scripts/           Test, smoke and persistence utilities
 
 Read [ARCHITECTURE](docs/ARCHITECTURE.md), [API_CONTRACT](docs/API_CONTRACT.md), [PROGRESS](docs/PROGRESS.md), and [AGENTS](AGENTS.md) before extending the foundation.
 
-Production authentication, telephony, queues and webhooks belong to later phases. Phase 5 adds multilingual preparation and audio to persistent demonstration-school workflows, while all real dispatch remains disabled. This stack uses local development credentials and serves a fictional demonstration application with scoped writes; production deployment and real parent data require those later controls.
+Production authentication and operational deployment remain later work. Phase 6 adds a persistent queue, interactive phone simulation, signed optional Twilio callbacks and controlled retries. The demonstration UI cannot make live calls, even when credentials are configured. This stack uses local development credentials and serves a fictional demonstration application with scoped writes; production deployment and real parent data require those later controls.
 
 For isolated smoke verification against a temporary Compose port override, set `AUDIRE_BASE_URL` when running smoke/persistence probes. This option changes the test target only; the application’s default Compose port remains 3000.
 
@@ -146,6 +149,31 @@ For live preparation, set `SARVAM_API_KEY` in the backend environment or optiona
 
 The adapter follows the current official [translation API](https://docs.sarvam.ai/api-reference/text/translate-text) and [speech API](https://docs.sarvam.ai/api-reference/text-to-speech/convert). Translation uses `sarvam-translate:v1` with a 2,000-character input limit; speech uses WAV at 22,050 Hz with a 2,500-character limit. The default `bulbul:v3`/`shubh` is supported; selecting `bulbul:v4-flash` also requires a matching persona speaker. A maximum of one automatic retry is limited to transient HTTP 429/502/503/504 responses; timeouts and authentication errors require an explicit retry.
 
-Generated WAV files persist in the private `audio_data` volume. Cache keys include announcement revision/content, language, translation content version and provider settings. Identical preparation reuses cached audio; content changes invalidate current access while retaining historical files. Back up both PostgreSQL and audio volumes together. Browser speech is not part of this server cache. Audio garbage collection and durable background jobs remain later work.
+Generated WAV files persist in the private `audio_data` volume. Cache keys include announcement revision/content, language, translation content version and provider settings. Identical preparation reuses cached audio; content changes invalidate current access while retaining historical files. Back up both PostgreSQL and audio volumes together. Browser speech is not part of this server cache. Audio garbage collection and background language preparation remain later work; delivery jobs now use the persistent worker.
 
 Numerical verification supports Unicode digits, selected English/Hindi/Kannada month/date/time forms and INR amounts. It is deterministic source comparison, not semantic translation certification. Spelled-out numbers, unsupported formats and meaning require a fluent teacher; unavailable live back-translation is explicitly warned. No live Sarvam credentials were used during repository verification; HTTP shapes, retry/failure paths, binary WAV handling and caching are tested with mocks, while bundled playback and persistence are tested on the actual Docker stack.
+
+
+## End-to-end judge workflow: simulated phone calls
+
+1. Start the stack, enter the demonstration teacher session and open **Announcement studio**. Choose **Try the judge’s sample** (confirm **Load sample** if a draft exists), keep the exact sample text, choose Grade 1 · A (or another eligible classroom), and process it.
+2. Review the extracted facts. Under **Languages & listening**, listen to and confirm every required language version, then confirm the four source checks and approve. English/Hindi/Kannada sample WAVs work offline, without keys.
+3. Choose **Prepare simulated delivery**. In Delivery tracker select the approved notice and press **Queue simulated calls**. This commits revision-pinned deliveries/jobs. A separate PostgreSQL worker starts each attempt; repeated dispatch does not duplicate jobs.
+4. Open **Parent phone simulator**, select the notice and a fictional parent in the desired language. Answer while ringing, press Play, then **2 Repeat**, **1 Acknowledge**, **3 Request callback**, or **End without acknowledging**. Answer/Decline and no-answer/failure controls also generate backend events. Keys 1/2/3 work while the phone panel has keyboard focus.
+5. Open Overview or Delivery tracker and filter by the notice. Counts refresh every two seconds. Answered/unacknowledged, explicit acknowledgement, callback, unanswered and failed are different facts. Refreshing or recreating containers preserves attempts, events and responses.
+
+The complete phone interface is labelled **SIMULATION**. No telephone network, microphone or recording is used. A ringing call times out after 60 seconds; unanswered calls have up to three attempts with backoff. Other unacknowledged outcomes can be retried explicitly within the same limit. Repeat never acknowledges, and only key 1 does. A call workflow may finish with parents still awaiting follow-up.
+
+For arbitrary notices, manually prepared translations remain supported, but delivery requires stored WAV audio in each required language. A compatible browser voice is a preview, not a persisted call asset. Configure optional Sarvam speech before approval if arbitrary call audio is needed. Editing a source requires renewed review; dispatching/completed content cannot be silently changed.
+
+Inspect the worker with `docker compose logs worker` or `docker compose ps`. Its health check tests a fresh database-cycle heartbeat. It shares the backend image, internal database network and persistent `audio_data` volume. No Redis is needed. For direct development, run `python -m app.delivery.worker` separately after migrations and the API.
+
+### Optional live telephony: implemented, unverified
+
+The Twilio adapter follows the documented [Calls API](https://www.twilio.com/docs/voice/api/call-resource), [Gather DTMF](https://www.twilio.com/docs/voice/twiml/gather), [Play audio](https://www.twilio.com/docs/voice/twiml/play) and [signature validation](https://www.twilio.com/docs/usage/security). It submits outbound calls, serves approved audio/TwiML, handles signed status/keypad callbacks and requests `Record=false`. The keypad instruction uses English; local-language prompts need further work. Calls defer outside 09:00–18:00 Asia/Kolkata.
+
+Real calling requires explicit enablement and onboarding confirmation, Twilio account/token/caller, a reachable HTTPS root `PUBLIC_BASE_URL`, an explicit `LIVE_ALLOWED_NUMBERS` allowlist and a non-demo school/contact with valid consent. Every seeded/demo profile is permanently excluded. The current demo session cannot authorize a production tenant; no live toggle or real-phone entry is exposed. Credentials alone cannot place calls. Production identity and verified real-contact onboarding must be implemented before a live workflow is usable.
+
+The public proxy forwards provider forms to signature-checked backend handlers without a teacher cookie. CallSid/account/sequence binding, unique events and short-lived signed media protect callbacks and audio. Timeouts, lost receipts or uncertain submissions become `reconcile`, never an automatic outbound POST replay. Existing-call termination is best effort; provider cancellation races and reconciliation tooling remain unfinished.
+
+No live account, callback hosting or telecom onboarding was available for this phase. HTTP request shapes, HMAC validation, DTMF events, safety gates and recovery were tested locally with mocked provider calls. Actual live outbound calls, Indian carrier acceptance, callback reachability and real keypad/audio behaviour are **unverified**. The keyless simulator and startup do not depend on them.

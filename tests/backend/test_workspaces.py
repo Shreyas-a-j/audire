@@ -375,7 +375,7 @@ def test_fresh_consent_checked_at_approval_and_no_calls_dispatched(client, seede
         client.post(url + "/approve", json={"revision": 1, "review": review_body()}).status_code
         == 422
     )
-    assert client.post(url + "/dispatch", json={"revision": 1}).status_code == 404
+    assert client.post(url + "/dispatch", json={"revision": 1}).status_code == 422
     assert seeded.scalar(select(func.count()).select_from(Delivery)) == before
 
 
@@ -394,7 +394,7 @@ def test_archive_duplicate_cancel_and_transition_graph(client, seeded):
     row = Announcement(status="draft")
     for target in ("processing", "review_required", "approved", "dispatching", "completed"):
         transition(row, target)
-    assert TRANSITIONS["completed"] == set()
+    assert TRANSITIONS["completed"] == {"dispatching"}  # explicit transport-only retry
     with pytest.raises(Exception, match="Cannot transition"):
         transition(row, "draft")
 

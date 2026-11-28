@@ -340,6 +340,13 @@ export default function Verification({ initialId }: { initialId?: string }) {
             <Save size={15} aria-hidden="true" />
             Save manual verification
           </Button>
+          {approved && (
+            <ButtonLink
+              href={`/deliveries?announcementId=${activeAnnouncement.id}`}
+            >
+              Prepare simulated delivery
+            </ButtonLink>
+          )}
           <ButtonLink href="/history" variant="secondary">
             View announcement history
           </ButtonLink>

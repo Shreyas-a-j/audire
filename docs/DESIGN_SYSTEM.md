@@ -1,4 +1,4 @@
-# AUDIRE interface system — Phase 5
+# AUDIRE interface system — Phase 6
 
 ## Direction
 
@@ -34,7 +34,8 @@ Native `<dialog>` supplies modal focus containment and Escape behavior; opening 
 | `/classrooms` | Persistent classroom search/filter, create/edit/archive, enrolled-parent dialogs and compose-for-class links |
 | `/parents` | Persistent parent directory, create/edit, language, consent and classroom assignments |
 | `/history` | Persistent announcement history with status/archive filters, duplicate, cancel and archive actions |
-| `/deliveries` | Stored delivery records, filtering and separate call/response columns |
+| `/deliveries` | Persisted dispatch controls, polling progress, filtering, separate call/response columns, attempts/events and bounded retry |
+| `/simulator` | Explicitly labelled fictional parent phone, language selection, actual stored audio and backend keypad events |
 | `/settings` | Browser display preferences, integration status and demonstration-session context |
 
 The desktop sidebar becomes a modal navigation menu on smaller screens. Tables become labelled record rows on mobile. Layouts use `minmax(0, 1fr)` and wrap controls; long content wraps within its column. Inputs use a minimum 16px font on mobile to avoid focus zoom. Loading skeletons and route error/not-found screens are part of the application.
@@ -49,7 +50,7 @@ The desktop sidebar becomes a modal navigation menu on smaller screens. Tables b
 - “Process” saves the draft and invokes structured extraction. Review displays actual provider mode, creation-time IST reference, initially missing facts and deterministic checks. Teachers can edit all suggested fields and save to recalculate checks. Unresolved failed checks block approval. Local parsing supports limited English formats. `language-preparation.tsx` retrieves revision-pinned language records, edits text, shows provider/reference/critical checks, plays private WAVs and offers matching browser voices.
 - Dates and times are confirmed as absolute school-local values and displayed in Asia/Kolkata. Inputs reject invalid calendar dates and time values before approval, and the server validates them again.
 - Answered is a call state. Acknowledged and callback requested are response states. The UI displays both independently; no answer event implies acknowledgement.
-- Classroom/parent create-edit, enrollment, consent and draft/approval persistence are enabled. Sarvam translation/back-translation/audio controls require configured credentials; exact pre-translated samples and bundled audio work keylessly. Arbitrary notices require manual translation without a provider. Real telephony retry/callback and dispatch remain pending. No client credentials or unsupported Wispr Flow API are introduced.
+- Classroom/parent create-edit, enrollment, consent and draft/approval persistence are enabled. Sarvam translation/back-translation/audio controls require configured credentials; exact pre-translated samples and bundled audio work keylessly. Arbitrary notices require manual translation without a provider. Simulation dispatch, retry and response events are persistent; the optional live adapter remains unverified and has no activation control in this demonstration interface. No client credentials or unsupported Wispr Flow API are introduced.
 
 ## Accessibility and verification
 
@@ -63,3 +64,12 @@ Run `npm ci --prefix frontend`, `npm run test --prefix frontend`, `npm run typec
 The verification screen keeps its existing hierarchy. A language selector marks required versus optional recipient languages. Text editing clears readiness until Save or Confirm; source copies and approved versions are read-only. Provenance labels distinguish predefined translations, manual text, actual Sarvam responses, authored sample references and actual live back-translations. A native details disclosure exposes normalized expected/actual values. Critical failures block language confirmation and final approval; coverage/unavailable-back-translation warnings still require explicit teacher review.
 
 Native `<audio controls>` exposes stored WAVs with transcript fields and measured duration. The bundled synthetic sample is labelled CC0/eSpeak NG, not live Sarvam. Browser speech has separate Listen/Stop controls and reports the actual compatible voice or its absence. Changing language/text or leaving the screen cancels browser playback. Unsaved translations hide obsolete stored audio. The component reports readiness back to final approval; server checks remain authoritative. Provider requests show an indeterminate busy status and preserve saved records on failure.
+
+
+## Phase 6 phone and delivery interactions
+
+The simulator extends the existing paper/forest design, with a contained phone panel rather than an animated mock call. An approved-notice selector and demonstration-parent selector choose actual deliveries; selecting a parent uses its delivery ID so different notices cannot collide. The transcript uses the saved recipient language and audio is labelled with its actual source. Answer/Decline are enabled only for an active ringing attempt; Listen is a native WAV player after answer. Keys 1/2/3 persist explicit acknowledgement/repeat/callback events. Keyboard shortcuts are scoped to the focused phone region and do not intercept the rest of the workspace. Native audio retains keyboard controls. End explicitly says it does not acknowledge; declining does not revoke consent.
+
+No screen changes status optimistically. Busy controls prevent duplicate actions, backend ignored-event reasons explain races, and two-second polling refreshes saved results. Delivery progress uses readable status labels and eight compact statistics; callbacks, answered-unacknowledged and acknowledged remain distinct. Error notices retain the last saved snapshot. The delivery details dialog exposes attempt history and accepted/ignored event evidence; retry is server bounded. A link after approval opens explicit dispatch controls, then the simulator. All live controls remain absent from the demo phone workflow.
+
+Check the simulator at narrow and desktop widths, keyboard 1/2/3, native playback, refresh persistence, empty queues, ignored/stale actions, and dashboard polling. For the exact judge sample all three languages have offline audio. Arbitrary notices need manually prepared translations and stored provider audio before dispatch; browser voice preview is not a stored call asset.

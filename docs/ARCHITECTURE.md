@@ -1,4 +1,4 @@
-# AUDIRE architecture — Phases 1–5
+# AUDIRE architecture — Phases 1–6
 
 ## Runtime and boundaries
 
@@ -9,7 +9,10 @@ flowchart LR
     API --> Services[Services]
     Services --> Repositories[Repositories]
     Repositories -->|data network / SQLAlchemy| DB[(PostgreSQL)]
-    Services -. future orchestration .-> Ports[Provider protocols]
+    Services --> Queue[Persistent DeliveryJob]
+    Queue --> Worker[Delivery worker]
+    Worker --> DB
+    Worker --> Ports[Provider protocols]
     Ports --> Demo[Local demo placeholders]
     Init[Backend initialization] -->|advisory lock / Alembic / seed| DB
 ```
@@ -26,7 +29,7 @@ FastAPI handlers parse HTTP and delegate to services. Services enforce use-case 
 4. Alembic upgrades to head using explicit versioned DDL. Initialization errors stop startup before HTTP serving.
 5. If both demo and seed flags are true, a single transaction inserts missing deterministic UUIDv5 fixtures. Existing records are preserved. A partial failed seed rolls back and can retry safely.
 6. Uvicorn serves. `/readyz` checks connectivity and the exact Alembic head; `/healthz` only checks HTTP process liveness.
-7. Compose starts Next.js after backend readiness and monitors all three services.
+7. Compose starts Next.js and the delivery worker after backend readiness and monitors all four services. The worker writes its heartbeat only after a successful database cycle.
 
 Container restarts repeat initialization without duplicating fixtures. Normal `down` retains the database volume. A full recreation persistence test uses an independently committed marker that cannot be recreated by the seed. Database connection pools use pre-ping to discard stale connections after a database restart. Runtime health failures are reported through readiness; Compose health status alone does not automatically restart a still-running unhealthy process.
 
@@ -139,3 +142,30 @@ Numerical verification is independent of translation providers. Unicode decimal 
 Bundled CC0 sample WAVs were synthesized offline with eSpeak NG 1.52.0, not Sarvam, using native en/hi/kn voices. The software/voice-data files are not shipped. `scripts/generate_demo_audio.py` reproduces the assets but is never run at startup. Mechanical pronunciation is a demonstration limitation. Generated Sarvam WAVs use the persistent `audio_data` volume at `/var/lib/audire/audio`; the Docker image initializes ownership for its unprivileged application user. Hashes include announcement identity/revision/original text, language, language content version/text and provider/model/voice/audio settings. Repeated preparation reuses valid cached audio. New source/translation revisions cannot use stale audio URLs; old files remain for history, with garbage collection deferred.
 
 Media is accessed through authenticated announcement/language/revision/version routes. Paths are constrained to bundled names or server-created hexadecimal WAV names; arbitrary paths/URLs are never accepted. The Next.js proxy forwards bytes and Range headers/responses so native players can seek, while retaining private/no-store headers. Browser speech synthesis is a separately labelled preview: a matching language voice must be exposed by the browser, and no default English voice substitutes for Hindi or Kannada. Browser/OS voices may use their own service; they are not persisted or attributed to Sarvam. Text transcripts, native player controls, durations and explicit teacher confirmations support the listen-before-approval flow without pretending to detect human comprehension.
+
+
+## Phase 6 persistent delivery and event processing
+
+This section supersedes the earlier phase-specific descriptions of disconnected telephony and future dispatch. The previous sections describe historical boundaries. Approval alone still never dispatches: a teacher explicitly queues an approved revision. The demonstration session exposes simulation only in the interface; seeded historical deliveries retain mode `fixture` and are immutable. New records use `simulation` or explicitly gated `live`.
+
+`DeliveryService` rechecks the exact approved revision, manual review and deterministic critical checks, current language reviews/approval and stored WAV availability for every required recipient language. Browser speech cannot satisfy delivery audio. Active classroom membership, active enrollment, current consent evidence and selected recipient restrictions determine eligibility. One delivery per announcement/revision/parent/channel and one job per delivery are enforced by PostgreSQL uniqueness. Repeated dispatch returns the existing batch, rather than adding recipients that changed after dispatch. All gates run before committing the batch and `approved → dispatching` transition.
+
+Migration `0005_delivery` adds Delivery mode/callback evidence, CallAttempt sequence/repeat counters, `DeliveryJob` and `CallEvent`. Composite foreign keys preserve school/delivery/attempt consistency. Existing seed records are untouched. The worker shares the backend image and audio volume; no Redis, broker or external scheduler is required. A database transaction claims work with announcement-first row locks and `SKIP LOCKED`. APIs use the same lock order; locked ORM reads refresh existing identity-map objects to prevent cached state from overwriting a concurrent acknowledgement. Simulation side effects and events commit atomically. Jobs and retry deadlines resume after process/container recreation.
+
+The stored transport vocabulary remains delivery `pending/queued/in_progress/completed/failed/cancelled`, separately from acknowledgement `pending/acknowledged/needs_help/declined`. Attempt states additionally include `dialling`, `ringing`, `answered`, `completed`, `busy`, `no_answer`, `declined`, `failed`, `cancelled`. The API derives display status: pending, dialling, ringing, answered, acknowledged, callback_requested, no_answer, declined, failed or cancelled. Declining a ringing call is not an acknowledgement or a consent revocation. Callback is explicit `ParentResponse.needs_help` plus callback timestamp; it ends the call, with acknowledgement still pending. End without a keypad response preserves an answered/unacknowledged result. Only explicit key 1 creates acknowledged response evidence. A delayed transport failure/completion cannot downgrade it.
+
+Simulation runs queued → dialling → ringing; judges choose a fictional parent, answer/decline and use the native approved-language WAV player. Keys 1/2/3 persist acknowledge/repeat/callback events. Expected attempt ID and sequence reject stale controls; `(provider, event_key)` deduplicates retries. Ignored events retain a reason, accepted events increment sequence and service audit records describe actions without contact details. Repeat is bounded at ten per attempt. Unanswered simulation calls time out after 60 seconds, with at most three attempts and 60-second exponential retry intervals. Answered calls end after ten minutes if no action arrives. Decline and ended-unacknowledged outcomes require an explicit bounded retry; no acknowledgement or cancelled outcome is redialed. Completed → dispatching is allowed only for controlled transport retry, retaining the approved revision. `completed` means no active jobs, not universal acknowledgement. Reconciliation jobs keep dispatching open.
+
+Eligibility is checked before attempts and active events/media reads. Parent language/enrollment/consent changes cancel ineligible pending or active work transactionally, preserving history. Live network calls cannot be atomic with a database consent update: policy is rechecked immediately before submission and active cancellations are best effort. No new attempts are allowed after invalidation. Classroom archiving is observed at the next worker cycle/event.
+
+### Optional Twilio boundary and recovery
+
+The adapter follows the official [Calls REST API](https://www.twilio.com/docs/voice/api/call-resource), [Gather](https://www.twilio.com/docs/voice/twiml/gather), [Play](https://www.twilio.com/docs/voice/twiml/play) and [webhook security](https://www.twilio.com/docs/usage/webhooks/webhooks-security) documentation. It posts outbound calls, requests progress callbacks, serves TwiML with approved-language audio and DTMF actions, and sets `Record=false`, a 30-second ringing timeout and ten-minute call limit. The keypad prompt uses English Twilio `Say`; local-language prompts remain unfinished. The request has an eight-second timeout and bounded response. Outbound POSTs are never automatically replayed after uncertainty.
+
+Live requires all server-side flags, onboarding attestation, valid account/caller settings, HTTPS public root origin and destination allowlist. Both school and parent must be non-demo; `demo:` references are always rejected. Current demo-only access cannot authorize a production tenant, so configuring keys does not create a live demonstration path. Live jobs defer outside 09:00–18:00 Asia/Kolkata. This is a product quiet-hours policy, not telecom compliance certification. No live account, Indian onboarding, public callback reachability or real call was verified.
+
+Submission uses a committed `submitting` marker before the external request. Crash, timeout, missing callbacks or conflicting receipts become `reconcile`; no automatic redial follows an uncertain submission. Status callbacks use the provider sequence; current-attempt late keypad responses may arrive after transport completion, while stale attempts are ignored. Signed callbacks may bind the CallSid before the REST receipt returns. Only confirmed no-answer/busy outcomes schedule bounded retries. Cancel attempts terminate an existing provider call; failures remain reconciliation work. Operator tooling for reconciliation and provider-side cancellation races is still needed before production.
+
+The separate fixed Next.js `/api/telephony/twilio/*` proxy forwards signed forms, not demo cookies. FastAPI checks the configured exact public URL/form HMAC-SHA1 signature, account and bound CallSid; callback requests are disabled by default. Forms and bodies are bounded. Audio uses a per-attempt HMAC-SHA256 URL expiring in 15 minutes and checks current answered-call eligibility. Signed media permits Twilio playback without exposing the teacher cookie or accepting arbitrary file paths. No recordings are requested. A compromised provider token remains security-sensitive and must be rotated operationally.
+
+Dashboard, delivery tracker and simulator poll every two seconds with bounded requests and no overlapping fetches. Last persisted data remains visible on polling errors. Counts preserve answered versus acknowledged and distinguish callback/follow-up work; no simulated percentage or frontend-only status mutation is used. Polling and per-announcement locking are suitable for this demo scale; production throughput, reconciliation UI, retention, observability and authenticated school access are later work.

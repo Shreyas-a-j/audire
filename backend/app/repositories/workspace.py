@@ -20,7 +20,9 @@ class WorkspaceRepository:
             Classroom.school_id == self.school_id,
             Classroom.teacher_id == self.teacher.id,
         )
-        row = self.session.scalar(query.with_for_update() if lock else query)
+        row = self.session.scalar(
+            query.with_for_update().execution_options(populate_existing=True) if lock else query
+        )
         if row is None:
             raise ServiceError("not_found", "Classroom was not found.", 404)
         return row
@@ -31,7 +33,9 @@ class WorkspaceRepository:
             ParentContact.school_id == self.school_id,
             ParentContact.is_demo.is_(True),
         )
-        row = self.session.scalar(query.with_for_update() if lock else query)
+        row = self.session.scalar(
+            query.with_for_update().execution_options(populate_existing=True) if lock else query
+        )
         if row is None:
             raise ServiceError("not_found", "Parent was not found.", 404)
         return row
@@ -42,7 +46,9 @@ class WorkspaceRepository:
             Announcement.school_id == self.school_id,
             Announcement.teacher_id == self.teacher.id,
         )
-        row = self.session.scalar(query.with_for_update() if lock else query)
+        row = self.session.scalar(
+            query.with_for_update().execution_options(populate_existing=True) if lock else query
+        )
         if row is None:
             raise ServiceError("not_found", "Announcement was not found.", 404)
         return row

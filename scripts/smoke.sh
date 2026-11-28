@@ -24,7 +24,7 @@ except HTTPError as error:
 entry = Request(BASE_URL + '/api/backend/demo/session', data=b'{}', headers={'Content-Type': 'application/json'}, method='POST')
 with client.open(entry, timeout=15) as response:
     assert response.status == 200
-for resource in ('classrooms', 'parents', 'announcements', 'deliveries'):
+for resource in ('classrooms', 'parents', 'announcements', 'deliveries', 'delivery-summary'):
     with client.open(BASE_URL + '/api/backend/' + resource, timeout=15) as response:
         assert response.status == 200
 print('PASS demonstration session cookie and all persistent API reads through server proxy')
@@ -42,7 +42,7 @@ for record in [item for item in records if item['status'] == 'completed']:
                 assert response.headers['Content-Type'].startswith('audio/wav')
 print('PASS historical demonstration language records and ranged WAV playback through binary proxy')
 
-for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings'):
+for route in ('dashboard' , 'studio', 'verification', 'classrooms', 'parents', 'history', 'deliveries', 'settings', 'simulator'):
     with client.open(BASE_URL + '/' + route, timeout=15) as response:
         assert response.status == 200, route
         assert 'AUDIRE' in response.read().decode(), route
