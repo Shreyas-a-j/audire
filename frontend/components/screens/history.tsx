@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, PenLine, Search, Copy, Archive, X } from "lucide-react";
@@ -90,7 +91,7 @@ export default function History() {
       <PageHeading
         eyebrow="Communication journal"
         title="Every update has a story."
-        description="Saved drafts, teacher approvals and completed announcements from the school database."
+        description={previewCopy("Saved drafts, teacher approvals and completed announcements from the school database.")}
         action={
           <ButtonLink href="/studio">
             <PenLine size={16} aria-hidden="true" />
@@ -98,11 +99,7 @@ export default function History() {
           </ButtonLink>
         }
       />
-      <Notice>
-        All records below are persisted in PostgreSQL. Approving a revision does
-        not dispatch calls. Duplicate a completed announcement to create a new
-        draft while preserving its history.
-      </Notice>
+      <Notice>{previewCopy(" All records below are persisted in PostgreSQL. Approving a revision does not dispatch calls. Duplicate a completed announcement to create a new draft while preserving its history. ")}</Notice>
       {loadError && (
         <Notice variant="warning" title="Announcement history unavailable">
           {loadError}
@@ -379,7 +376,7 @@ export default function History() {
               ? "The announcement will enter the cancelled state. No calls will be placed."
               : confirmation?.kind === "duplicate"
                 ? "A new draft copy will be created in the studio. Unsaved changes in this tab will be replaced. The original record is preserved."
-                : "Opening another announcement replaces the unsaved changes in this tab. Saved database records are preserved."
+                : previewCopy("Opening another announcement replaces the unsaved changes in this tab. Saved database records are preserved.")
         }
       >
         <div className="dialog-actions">

@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../lib/preview/config";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api-client";
 import { Button, Notice } from "./ui/primitives";
@@ -61,10 +62,7 @@ export default function ProviderStatus() {
           </div>
         ))}
       </div>
-      <p className="field-hint">
-        Server configuration only. No provider connectivity test or secret value
-        is returned.
-      </p>
+      <p className="field-hint">{previewCopy(" Server configuration only. No provider connectivity test or secret value is returned. ")}</p>
     </>
   );
 }

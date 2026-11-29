@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../lib/preview/config";
 import { useState } from "react";
 import { apiRequest } from "../lib/api-client";
 import { useWorkspace } from "./workspace-provider";
@@ -31,7 +32,7 @@ export default function DispatchControls({
   return (
     <Panel
       title="Queue an approved announcement"
-      description="Simulation uses the persistent worker and real response events. It never contacts a telephone provider."
+      description={previewCopy("Simulation uses the persistent worker and real response events. It never contacts a telephone provider.")}
     >
       <Field
         label="Approved announcement for simulation"

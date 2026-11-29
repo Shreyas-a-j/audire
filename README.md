@@ -4,7 +4,7 @@
 
 AUDIRE helps Indian school teachers turn dictated announcements into reviewed multilingual phone messages and track explicit parent acknowledgements. Teachers retain control over the facts, translations, audience and approval. Answering a call never counts as acknowledgement.
 
-> Release status: the local Phase 9 candidate is validated. At inspection, GitHub `main` was behind this branch; publish/merge the release before submitting the default clone URL. See the [submission checklist](docs/SUBMISSION_CHECKLIST.md).
+> Two modes: the full local Docker application and a separately labelled **frontend-only Vercel preview**. The preview uses fictional browser-local records, predefined sample language/audio and simulated responses. It has no backend, live AI or real calls. See [Vercel preview setup](docs/VERCEL_PREVIEW.md).
 
 ## Start the demonstration
 
@@ -21,6 +21,14 @@ Open http://localhost:3000
 Wait for the services to become healthy, then select **Start Demo**. Keep the terminal running. This creates or resumes an unapproved sample with fictional recipients; use **Teacher dashboard** for the normal workspace. See the [three-minute demo guide](docs/DEMO_GUIDE.md) and [release validation](docs/RELEASE_NOTES.md).
 
 The frontend listens on **0.0.0.0:3000 inside Docker**. Host port 3000 is published on **127.0.0.1** because this shared, password-free demo is intended for local judging. The application API accepts localhost/loopback Host names. Backend and database ports are not published. Do not expose this demo publicly or enter real school data.
+
+## Deploy the frontend-only preview on Vercel
+
+Push local `main`, import this repository into Vercel and set **Root Directory** to `frontend` with **Next.js** as the framework. The committed `frontend/vercel.json` selects **`npm run build:preview`** and `npm ci`. Leave the output directory at its framework default. No environment variables, API keys, database or tunnel are needed.
+
+Select **Start Demo**, keep the provided sample unchanged, process its predefined hints, review English/Hindi/Kannada and bundled audio, approve, queue simulated calls and press 1 on the parent phone. Responses and dashboard counts come from this browser’s preview records. **Reset preview data** starts a fresh walkthrough. Each browser/device has a separate dataset; use fictional information only.
+
+This is a shareable product walkthrough, not a hosted version of the persistent backend. The normal Docker build still uses FastAPI/PostgreSQL and never substitutes preview data when its backend is unavailable. Deployment steps, local production tests and limitations: [VERCEL_PREVIEW.md](docs/VERCEL_PREVIEW.md). Recording narration: [three-minute pitch](docs/DEMO_PITCH_3_MIN.md).
 
 ## The problem and the people
 
@@ -41,9 +49,9 @@ Voice offers a practical alternative to requiring every parent to read a long no
 
 Wispr Flow is an external dictation application. Click the normal text field and use the shortcut configured in your installed Wispr Flow app. AUDIRE receives the resulting text like ordinary typing; it does not record microphone audio, use a Wispr API or require Wispr to start. Typing and the exact provided sample work without that external app. Actual device-level Wispr dictation has not been independently exercised in the automated suite.
 
-## What works, and what is simulated
+## What works in the Docker application, and what is simulated
 
-| Capability | Release status |
+| Capability | Docker application status |
 | --- | --- |
 | Classroom/parent management, enrollment, consent, search and archive | Implemented with PostgreSQL persistence |
 | Drafts, history, duplication, revision checks and teacher approval | Implemented; edits invalidate prior approval |

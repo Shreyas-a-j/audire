@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
 import { useEffect, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import {
@@ -403,7 +404,7 @@ export default function Deliveries({ initialId = "" }: { initialId?: string }) {
         open={!!selected}
         onClose={() => !busy && setSelected(null)}
         title="Delivery evidence & follow-up"
-        description="A connected call is not an acknowledgement. This timeline shows saved backend events."
+        description={previewCopy("A connected call is not an acknowledgement. This timeline shows saved backend events.")}
       >
         {selected && (
           <>

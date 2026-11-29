@@ -24,3 +24,7 @@ Checked 28 November 2026 against installed locked package metadata and bundled a
 Python runtime wheels and Node packages are installed unmodified. Preserve installed `.dist-info`/package licenses and bundled-library notices when redistributing images, especially psycopg binary/libpq components. PostgreSQL/container OS packages have separate distribution notices; this review did not exhaustively audit those images or certify license obligations. Docker build-only tooling remains out of the standalone frontend runtime; no browser or eSpeak synthesizer is installed in the app runtime.
 
 Do not interpret permissive dependency licenses or CC0 samples as a license grant over the original AUDIRE code. Review hackathon terms and any later binary/image distribution requirements with the owner.
+
+### Frontend-only preview assets
+
+`frontend/public/preview-audio/meeting-{en,hi,kn}.wav` are byte-identical copies of three existing AUDIRE-authored fictional CC0-1.0 eSpeak NG sample outputs in `backend/assets/demo-audio`. Their original license notice is copied alongside them. No eSpeak executable, voice database, third-party voice recording, provider-generated private audio or real contact information is added. The original notice covers the twelve-file source collection; the public preview redistributes only the three meeting WAVs. Project licensing is unchanged.

@@ -1,37 +1,25 @@
-# AUDIRE pitch preparation report
+# AUDIRE pitch and Vercel-preview report
 
-Prepared **29 November 2026**. Requested deliverable: a three-minute website-demo pitch in Markdown, with a report. No application behavior, infrastructure configuration, credentials or deployment was changed.
+Updated **29 November 2026** after the owner explicitly chose a **frontend-only preview**. The earlier report correctly identified why simply importing the original Docker frontend would not supply a working public backend. A separate, opt-in browser preview is now implemented; the private application's localhost-only API protection remains intact.
 
-## Delivered
+## Prepared for deployment
 
-[DEMO_PITCH_3_MIN.md](DEMO_PITCH_3_MIN.md) contains an eight-segment narration targeting 00:00–03:00, matched screen actions, short audio holds, recording preparation and claim boundaries. It covers the problem, teacher studio/external Wispr Flow, extraction/review, English/Hindi/Kannada, explicit approval, simulated calls/keypad acknowledgement and persisted teacher follow-up.
+- `frontend/vercel.json`: Next.js, `npm ci`, `npm run build:preview`. Select Vercel **Root Directory `frontend`**. Node 24.x is pinned in `package.json`.
+- Isolated versioned browser storage for fictional roster management, drafts/history, manual/sample review, teacher confirmations and simulated phone events. No backend/database/tunnel/provider keys required. No silent fallback in the ordinary application.
+- Exact-sample English/Hindi/Kannada authored translations and three playable CC0 eSpeak NG WAVs. Unknown announcements require manual details/translations; no fabricated live extraction, translation, back-translation or audio.
+- Explicit approval, consent/revision checks, answered-without-acknowledgement, repeat/callback/no-answer and locally derived analytics. These are browser presentation checks, not server security or proof of live calling.
+- Persistent preview banner, honest provider/status/storage copy, native reset confirmation, empty live/fixture activity and disabled backend/Twilio/pilot routes in this build.
+- Updated [three-minute pitch](DEMO_PITCH_3_MIN.md) narrates the browser preview accurately, including local event storage and predefined hints. The revised narration contains **359 words**, targeting three minutes including clicks/audio (rehearsal required). No video recording is claimed.
 
-The script uses the existing keyless website demonstration rather than the separate real-phone pilot. It labels local extraction, predefined translations and bundled synthetic audio accurately. It does not claim live account connectivity, a successful physical four-phone test, production authentication, measured pilot improvements or a recorded video. The narration contains **370 whitespace-counted words**. At 140 words/minute this is approximately 2:39 of speech, leaving about 21 seconds for pauses, audio excerpts and clicks. Duration is a rehearsal target, not an independently measured recording.
+## Actual checks and changed areas
 
-## Vercel readiness: interactive deployment blocked as currently configured
+- **54** frontend unit tests, **4** production preview browser tests, strict type checking and both normal/preview Next.js builds passed.
+- **140** backend tests, migration/format checks, **7** Docker browser tests plus **1** restart test passed. Fresh keyless startup, persistent volumes, database-outage recovery and the original workspace startup/smoke checks passed.
+- Main changed areas: `frontend/lib/preview/*`, API/server build-mode selection, preview-aware status copy, banner/reset, Vercel/build/test configuration and three licensed public sample WAVs. Backend models/services/migrations and Docker configuration are unchanged.
+- README, architecture/API/design/progress/QA/asset notices, deployment guide and pitch now distinguish the two modes. Detailed commands, initial test fixes and evidence paths are recorded in PROGRESS.md and QA_REPORT.md.
 
-The frontend is a Next.js project under `frontend/`. Vercel supports configuring a monorepo root directory and deployment environment variables, but those settings alone do not port this Docker application. Current code inspection found:
+## Deploy and validate
 
-| Item | Current state / required work |
-| --- | --- |
-| Frontend project root | Select `frontend`, Next.js framework, committed npm lockfile and normal Next.js build settings. This is configuration guidance, not a deployment performed here. |
-| Host restriction | `frontend/lib/proxy-policy.ts` permits localhost/loopback only, and the application proxy enforces it before session/API calls. A Vercel domain will receive `403 local_demo_required`. A reviewed public-demo origin/host policy is needed; do not simply remove the security restriction or expose the private pilot. |
-| Backend address | `BACKEND_URL` must reach the hosted FastAPI service from Vercel. Docker's `http://backend:8000` and a developer's localhost are not that hosted address. Keep this variable server-side. |
-| Persistent services | Current Compose PostgreSQL, queue worker, startup migrations/seed and local audio volume are not provisioned by a frontend import. Provide/configure compatible backend/worker hosting, PostgreSQL and durable audio storage, or deliberately implement a separately labelled frontend-only walkthrough. The latter would not prove persistent calls/acknowledgements. |
-| Public access boundary | Current password-free demo is deliberately local. Any public deployment needs a reviewed fictional-demo-only exposure boundary, protected backend access and appropriate abuse controls. Keep `/pilot`, real contacts, live settings and operator credentials private. Do not reuse the callback-only tunnel as the complete teacher API backend. |
-| Deployment validation | After configuration/code adaptations, verify HTTPS cookies, same-origin writes, Start Demo, save/process/review/approve, ranged audio, worker progress, simulated keypad events and dashboard updates on the actual deployed URL. Preview and production hostnames need an intentional policy. |
+Push local `main`, import `Shreyas-a-j/audire` into Vercel, set Root Directory `frontend`, confirm `npm run build:preview`, leave environment variables empty and deploy. Full instructions, recording path and the deployed-URL checklist are in [VERCEL_PREVIEW.md](VERCEL_PREVIEW.md). Do not enter real parent data or add API keys to this preview.
 
-**Deploying only the frontend may render the welcome page but will not establish a working interactive demo.** A successful Vercel build is not proof that Start Demo, audio, delivery jobs or acknowledgements work. No live deployment URL, deployment build or deployed end-to-end result was obtained during this documentation task.
-
-Sources checked: [Vercel monorepos](https://vercel.com/docs/monorepos), [build/root-directory configuration](https://vercel.com/docs/builds/configure-a-build), [environment variables](https://vercel.com/docs/environment-variables). Repository-specific findings come from inspecting the actual proxy policy, route handler, server fetches, configuration and runtime documentation. No broad claim that Vercel cannot run Python is made; this repository's multi-service persistent topology has not been adapted/deployed there.
-
-## Checks for this documentation change
-
-- Read current progress, demo instructions, proxy policy/handler and frontend configuration.
-- Check narration length and ordered time markers against the three-minute target.
-- Validate the new Markdown files' local links and `git diff --check`.
-- No runtime tests, build or browser workflow was rerun: application code was unchanged. Most recently recorded prototype evidence is 140 backend tests, 35 frontend tests, seven browser tests plus one post-recreation test; these are prior-run results, not new execution claims.
-
-## Recommended recording path
-
-Use the already verified local Docker demonstration to record the three-minute pitch now. For a shareable interactive Vercel URL, complete the public-demo hosting/security work and deployed checks before including that URL in the submission. Narrate the workflow you actually show; do not imply a successful cloud deployment or live phone run in advance.
+Actual local verification is recorded in [PROGRESS.md](PROGRESS.md) and [QA_REPORT.md](QA_REPORT.md). **No Vercel project, public deployment URL, recorded video or real-phone integration was created or verified in this task.** The owner must validate Start Demo, audio, approval, keypad response and dashboard refresh on the resulting HTTPS URL before sharing it.

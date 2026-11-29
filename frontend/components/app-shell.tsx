@@ -1,4 +1,5 @@
 "use client";
+import { PREVIEW_MODE } from "../lib/preview/config";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -213,7 +214,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="demo-indicator" aria-hidden="true" />
           Demonstration workspace
           <span className="demo-strip-description">
-            Persistent demo records. No live calls.
+            {PREVIEW_MODE ? "Browser-only records. No backend or live calls." : "Persistent demo records. No live calls."}
           </span>
         </div>
         <main id="main-content" tabIndex={-1} className="main-content">
@@ -234,7 +235,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           )}
           {!snapshot.summary && (
-            <Notice variant="warning" title="Backend summary unavailable">
+            <Notice variant="warning" title={PREVIEW_MODE ? "Browser preview data unavailable" : "Backend summary unavailable"}>
               You can explore the local interface. School statistics are
               unavailable; no replacement statistics are shown.
             </Notice>
@@ -323,7 +324,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div>
             <dt>School</dt>
-            <dd>{snapshot.summary?.school.name ?? "Backend unavailable"}</dd>
+            <dd>{snapshot.summary?.school.name ?? (PREVIEW_MODE ? "Preview storage unavailable" : "Backend unavailable")}</dd>
           </div>
           <div>
             <dt>Timezone</dt>

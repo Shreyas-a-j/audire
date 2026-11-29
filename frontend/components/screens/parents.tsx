@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
 
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, RefreshCw, Search, UserRound } from "lucide-react";
@@ -129,8 +130,8 @@ export default function Parents() {
       setEditorOpen(false);
       notify(
         editing
-          ? "Parent profile and classroom assignments saved to the school database."
-          : "Demonstration parent profile created in the school database.",
+          ? previewCopy("Parent profile and classroom assignments saved to the school database.")
+          : previewCopy("Demonstration parent profile created in the school database."),
       );
       await refreshData().catch((failure) => {
         notify(
@@ -160,11 +161,7 @@ export default function Parents() {
           </Button>
         }
       />
-      <Notice title="Demonstration parent directory">
-        Profiles, language choices, consent and enrollments are stored in
-        PostgreSQL. Use fictional names only. Demonstration contacts have no
-        dialable phone number.
-      </Notice>
+      <Notice title="Demonstration parent directory">{previewCopy(" Profiles, language choices, consent and enrollments are stored in PostgreSQL. Use fictional names only. Demonstration contacts have no dialable phone number. ")}</Notice>
       {loadError && (
         <Notice
           variant="warning"
@@ -243,7 +240,7 @@ export default function Parents() {
         <p>
           {filtered.length} of {parents.length} profiles
         </p>
-        <PreviewLabel>PostgreSQL demonstration records</PreviewLabel>
+        <PreviewLabel>{previewCopy("PostgreSQL demonstration records")}</PreviewLabel>
       </div>
       {filtered.length ? (
         <div className="table-surface">

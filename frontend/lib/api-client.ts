@@ -1,3 +1,4 @@
+import { PREVIEW_MODE } from "./preview/config";
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -13,6 +14,20 @@ export async function apiRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (PREVIEW_MODE) {
+    const { previewRequest } = await import("./preview/storage");
+    let storage: Storage;
+    try {
+      storage = window.localStorage;
+    } catch {
+      throw new ApiError(
+        "Browser storage is unavailable. Enable site storage to use this preview; changes were not saved.",
+        0,
+        "preview_storage_unavailable",
+      );
+    }
+    return previewRequest<T>(storage, path, init);
+  }
   let response: Response;
   try {
     response = await fetch(`/api/backend${path}`, {

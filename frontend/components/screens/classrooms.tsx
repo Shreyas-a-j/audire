@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
 
 import { useState, type FormEvent } from "react";
 import {
@@ -100,8 +101,8 @@ export default function Classrooms() {
       setEditorOpen(false);
       notify(
         editing
-          ? "Classroom changes saved to the school database."
-          : "Classroom created in the school database.",
+          ? previewCopy("Classroom changes saved to the school database.")
+          : previewCopy("Classroom created in the school database."),
       );
       await refreshData().catch((failure) => {
         notify(
@@ -158,11 +159,7 @@ export default function Classrooms() {
           </Button>
         }
       />
-      <Notice title="Demonstration school records">
-        Classrooms and enrollments are stored in PostgreSQL. Changes persist
-        after a refresh or container restart. This teacher session is for
-        demonstration access only.
-      </Notice>
+      <Notice title="Demonstration school records">{previewCopy(" Classrooms and enrollments are stored in PostgreSQL. Changes persist after a refresh or container restart. This teacher session is for demonstration access only. ")}</Notice>
       {loadError && (
         <Notice variant="warning" title="The roster could not be loaded">
           {loadError}
@@ -204,7 +201,7 @@ export default function Classrooms() {
           </Select>
         </Field>
         <PreviewLabel>
-          {filtered.length} of {classrooms.length} database classrooms
+          {filtered.length} of {classrooms.length} {previewCopy("database")} classrooms
         </PreviewLabel>
       </div>
       {filtered.length ? (
@@ -396,7 +393,7 @@ export default function Classrooms() {
           if (!saving) setEditorOpen(false);
         }}
         title={editing ? "Edit classroom" : "Add a classroom"}
-        description="Save this classroom to the demonstration school database."
+        description={previewCopy("Save this classroom to the demonstration school database.")}
       >
         <form onSubmit={save}>
           {error && (

@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
 import Link from "next/link";
 import CommunicationAnalytics from "../communication-analytics";
 import { DemoEntry } from "../demo-entry";
@@ -93,7 +94,7 @@ export default function Dashboard() {
       <div className="dashboard-columns">
         <Panel
           title="Recent announcements"
-          description="The latest fictional records from your school database."
+          description={previewCopy("The latest fictional records from your school database.")}
           action={
             <Link className="text-link" href="/history">
               View history <ArrowRight size={14} aria-hidden="true" />

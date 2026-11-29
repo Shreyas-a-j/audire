@@ -1,3 +1,4 @@
+import { PREVIEW_MODE } from "../lib/preview/config";
 import {
   ArrowRight,
   AudioLines,
@@ -59,7 +60,7 @@ export default async function Welcome() {
             Password-free demonstration session. Fictional profiles. No real
             calls.
           </p>
-          <p><a href="/pilot">Open the private four-phone live pilot</a></p>
+          {!PREVIEW_MODE && <p><a href="/pilot">Open the private four-phone live pilot</a></p>}
         </div>
         <div
           className="welcome-preview"
@@ -143,8 +144,8 @@ export default async function Welcome() {
       </section>
       <section className="welcome-foundation">
         <div>
-          <p className="eyebrow">Stored demonstration activity</p>
-          <h2>A real foundation. A safe demonstration.</h2>
+          <p className="eyebrow">{PREVIEW_MODE ? "Fictional starting catalogue · browser preview" : "Stored demonstration activity"}</p>
+          <h2>{PREVIEW_MODE ? "A fictional school. A clear walkthrough." : "A real foundation. A safe demonstration."}</h2>
         </div>
         {summary ? (
           <dl>
@@ -157,7 +158,7 @@ export default async function Welcome() {
               <dd>{summary.parent_contacts}</dd>
             </div>
             <div>
-              <dt>Saved acknowledged deliveries</dt>
+              <dt>{PREVIEW_MODE ? "Starting acknowledgements" : "Saved acknowledged deliveries"}</dt>
               <dd>{summary.acknowledged_deliveries}</dd>
             </div>
           </dl>

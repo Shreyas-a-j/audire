@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { apiRequest } from "../../lib/api-client";
@@ -70,7 +71,7 @@ export default function DemoGuide() {
     {
       title: "Queue multilingual simulated calls",
       detail:
-        "After approval, queue simulated calls in Delivery tracker. Current approval, language review, audio and consent are checked by the backend.",
+        previewCopy("After approval, queue simulated calls in Delivery tracker. Current approval, language review, audio and consent are checked by the backend."),
       href: `/deliveries?announcementId=${id}`,
       action: "Open delivery tracker",
     },
@@ -97,11 +98,7 @@ export default function DemoGuide() {
       <Notice title="Your saved sample is ready">
         <strong>{record.title}</strong> · revision {record.revision} ·{" "}
         <StatusBadge status={record.status} />
-        <p>
-          This is simulation using fictional profiles and labelled bundled
-          audio. No real call or recording occurs. Progress is stored in
-          PostgreSQL.
-        </p>
+        <p>{previewCopy(" This is simulation using fictional profiles and labelled bundled audio. No real call or recording occurs. Progress is stored in PostgreSQL. ")}</p>
       </Notice>
       <ol className="demo-guide">
         {steps.map((step, index) => (

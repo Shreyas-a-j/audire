@@ -1,3 +1,4 @@
+import { PREVIEW_MODE } from "../../../../lib/preview/config";
 import { NextRequest } from "next/server";
 import {
   allowedApiPath,
@@ -21,6 +22,7 @@ async function proxy(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ) {
+  if (PREVIEW_MODE) return failure(404, "preview_only", "This browser preview has no backend or provider API.");
   const { path } = await context.params;
   if (!localDemoHost(request.headers.get("host")))
     return failure(

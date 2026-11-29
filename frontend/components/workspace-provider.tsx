@@ -14,6 +14,8 @@ import {
   defaultPreferences,
 } from "../lib/workflow";
 import { SAMPLE_TEXT, SAMPLE_TITLE } from "../lib/demo-data";
+import { PREVIEW_MODE, previewCopy } from "../lib/preview/config";
+import { browserPreviewSnapshot } from "../lib/preview/storage";
 import { apiRequest } from "../lib/api-client";
 import type {
   ApiAnnouncement,
@@ -28,8 +30,12 @@ import type {
   Workspace,
 } from "../lib/types";
 
-const ACTIVE_KEY = "audire:phase3:active-announcement";
-const PREFERENCES_KEY = "audire:phase3:preferences";
+const ACTIVE_KEY = PREVIEW_MODE
+  ? "audire:preview:active-announcement"
+  : "audire:phase3:active-announcement";
+const PREFERENCES_KEY = PREVIEW_MODE
+  ? "audire:preview:preferences"
+  : "audire:phase3:preferences";
 type Notification = {
   message: string;
   tone: "success" | "warning" | "info";
@@ -88,7 +94,7 @@ export function WorkspaceProvider({
     message: string,
     tone: "success" | "warning" | "info" = "success",
   ) {
-    setNotification({ message, tone });
+    setNotification({ message: previewCopy(message), tone });
   }
   function remember(id: string | null) {
     try {
@@ -308,7 +314,7 @@ export function WorkspaceProvider({
   async function openAnnouncement(id: string) {
     return mutate(async () => {
       apply(await apiRequest<ApiAnnouncement>(`/announcements/${id}`));
-    }, "Announcement opened from the school database.");
+    }, previewCopy("Announcement opened from the school database."));
   }
   function freshDraft(sample = false) {
     if (inFlight.current) return;
@@ -339,7 +345,10 @@ export function WorkspaceProvider({
   return (
     <Context.Provider
       value={{
-        snapshot,
+        snapshot:
+          PREVIEW_MODE && ready
+            ? (browserPreviewSnapshot() ?? { ...snapshot, summary: null })
+            : snapshot,
         workspace,
         ready,
         dirty,
@@ -359,7 +368,7 @@ export function WorkspaceProvider({
         saveDraft: () =>
           mutate(async () => {
             await persistDraft();
-          }, "Draft saved to the school database."),
+          }, previewCopy("Draft saved to the school database.")),
         process: () =>
           mutate(async () => {
             const saved = await persistDraft();
@@ -424,7 +433,7 @@ export function WorkspaceProvider({
                 { method: "POST", body: "{}" },
               ),
             );
-          }, "A new draft copy was saved to the school database."),
+          }, previewCopy("A new draft copy was saved to the school database.")),
         archiveAnnouncement: (id) =>
           mutate(async () => {
             await apiRequest<ApiAnnouncement>(`/announcements/${id}/archive`, {

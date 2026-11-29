@@ -1,3 +1,4 @@
+import { PREVIEW_MODE } from "../../../../../lib/preview/config";
 import { NextRequest } from "next/server";
 import { readProxyBody } from "../../../../../lib/proxy-body";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ async function forward(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ) {
+  if (PREVIEW_MODE) return failure(404, "preview_only", "This browser preview has no backend or provider API.");
   const { path } = await context.params;
   const valid =
     (path.length === 2 && ["status", "media"].includes(path[0])) ||

@@ -1,4 +1,5 @@
 "use client";
+import { PREVIEW_MODE, previewCopy } from "../../lib/preview/config";
 import { useRef, useState } from "react";
 import {
   Phone,
@@ -60,7 +61,7 @@ export default function Simulator({ initialId = "" }: { initialId?: string }) {
         result.ignored
           ? `The event was not applied (${result.reason}). The current saved call state is shown.`
           : action === "acknowledge"
-            ? "Acknowledgement saved in PostgreSQL. The teacher dashboard will update."
+            ? previewCopy("Acknowledgement saved in PostgreSQL. The teacher dashboard will update.")
             : action === "callback"
               ? "Callback request saved. This does not count as acknowledgement."
               : action === "repeat"
@@ -95,7 +96,7 @@ export default function Simulator({ initialId = "" }: { initialId?: string }) {
       <PageHeading
         eyebrow="Parent phone · simulation"
         title="Experience the announcement as a parent."
-        description="A real backend event workflow using fictional contacts. No telephone network, microphone or recording is used."
+        description={PREVIEW_MODE ? "Browser-only phone simulation with fictional contacts and locally saved responses. No backend or telephone network is used." : "A real backend event workflow using fictional contacts. No telephone network, microphone or recording is used."}
         action={
           <ButtonLink href="/deliveries" variant="secondary">
             Delivery tracker

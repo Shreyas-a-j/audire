@@ -1,4 +1,5 @@
 "use client";
+import { apiRequest } from "../lib/api-client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
@@ -11,28 +12,10 @@ export function DemoEntry({ secondary = false }: { secondary?: boolean }) {
     setPending(true);
     setError("");
     try {
-      const response = await fetch("/api/backend/demo/session", {
-        method: "POST",
-        signal: AbortSignal.timeout(10000),
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
-      const data = await response.json();
-      if (!response.ok)
-        throw new Error(data.error?.message ?? "Demo access is unavailable.");
+      await apiRequest("/demo/session", { method: "POST", body: "{}" });
       if (secondary) router.push("/dashboard");
       else {
-        const sample = await fetch("/api/backend/demo/workflow", {
-          method: "POST",
-          signal: AbortSignal.timeout(10000),
-          headers: { "Content-Type": "application/json" },
-          body: "{}",
-        });
-        const workflow = await sample.json();
-        if (!sample.ok)
-          throw new Error(
-            workflow.error?.message ?? "The sample could not be loaded.",
-          );
+        const workflow = await apiRequest<{id:string}>("/demo/workflow", {method:"POST",body:"{}"});
         router.push(`/demo?id=${workflow.id}`);
       }
       router.refresh();

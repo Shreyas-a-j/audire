@@ -1,4 +1,5 @@
 "use client";
+import { previewCopy } from "../lib/preview/config";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api-client";
 import {
@@ -104,7 +105,7 @@ export default function CommunicationAnalytics() {
         [
           "Queued or active calls",
           data.summary.pending,
-          "Persistent jobs awaiting an outcome.",
+          previewCopy("Persistent jobs awaiting an outcome."),
         ],
       ]
     : [];

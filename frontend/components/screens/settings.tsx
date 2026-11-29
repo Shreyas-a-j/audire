@@ -1,4 +1,6 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
+import { PREVIEW_MODE } from "../../lib/preview/config";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -157,10 +159,7 @@ export default function Settings() {
             title="Display preferences"
             description="Reset the display preferences saved on this browser."
           >
-            <p className="muted">
-              Clearing this workspace leaves the PostgreSQL demonstration
-              records untouched.
-            </p>
+            <p className="muted">{previewCopy(" Clearing this workspace leaves the PostgreSQL demonstration records untouched. ")}</p>
             <div className="panel-actions">
               <Button variant="danger" onClick={() => setConfirmReset(true)}>
                 <Trash2 size={16} aria-hidden="true" />
@@ -193,13 +192,13 @@ export default function Settings() {
               {[
                 {
                   title: "AUDIRE backend",
-                  detail: "Live liveness endpoint",
+                  detail: PREVIEW_MODE ? "Not used in the browser-only preview" : "Live liveness endpoint",
                   ok: snapshot.backend,
                   Icon: Server,
                 },
                 {
                   title: "PostgreSQL database",
-                  detail: "Readiness & migration check",
+                  detail: PREVIEW_MODE ? "Not used · data stays in this browser" : "Readiness & migration check",
                   ok: snapshot.database,
                   Icon: Database,
                 },
@@ -210,7 +209,7 @@ export default function Settings() {
                     <strong>{title}</strong>
                     <small>{detail}</small>
                   </span>
-                  <StatusBadge status={ok ? "connected" : "unavailable"} />
+                  {PREVIEW_MODE ? <span className="status status-neutral">Not used</span> : <StatusBadge status={ok ? "connected" : "unavailable"} />}
                 </div>
               ))}
               <div>
@@ -224,12 +223,14 @@ export default function Settings() {
             </div>
             <ProviderStatus />
           </Panel>
+          {PREVIEW_MODE ? <Notice title="No credentials or services in this preview.">This is a frontend-only presentation. The exact sample uses predefined hints, authored translations and bundled audio. Arbitrary notices need manual details and translations. Twilio, Gemini and Sarvam are not connected; adding keys to Vercel will not enable them here.</Notice> : (
           <Notice title="Credentials stay on the server.">
             Gemini extraction is optional and configured on the server. Local
             processing works without credentials. Sarvam translation and speech
             are optional server integrations. The simulator works without keys;
             live telephony remains explicitly gated and unverified.
           </Notice>
+          )}
           <div className="settings-principle">
             <ShieldCheck size={23} aria-hidden="true" />
             <h3>Designed for careful communication.</h3>
@@ -244,7 +245,7 @@ export default function Settings() {
         open={confirmReset}
         onClose={() => setConfirmReset(false)}
         title="Reset display preferences?"
-        description="This resets language, table density and motion preferences on this browser. All school records and drafts remain in the database."
+        description={previewCopy("This resets language, table density and motion preferences on this browser. All school records and drafts remain in the database.")}
       >
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setConfirmReset(false)}>

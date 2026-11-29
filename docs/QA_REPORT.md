@@ -1,5 +1,37 @@
 ## Push-protection remediation — latest addendum
 
+## Frontend-only preview addendum — 29 November 2026
+
+**Assessment:** local production preview workflow and original Docker regression checks pass. This is a separately labelled browser presentation, not deployment of the persistent backend. An actual Vercel deployment/public-URL smoke check remains outstanding; do not infer cloud readiness from a build alone.
+
+| Command actually executed | Actual result |
+| --- | --- |
+| `npm ci --prefix frontend` | Passed; npm reported 0 vulnerabilities |
+| `npm run test --prefix frontend` | 54 passed, 0 failed/skipped |
+| `npm run typecheck --prefix frontend` | Passed |
+| `npm run build --prefix frontend` | Passed, normal backend mode |
+| `npm run build:preview --prefix frontend` | Passed, explicit frontend-only mode |
+| `npm run test:preview:e2e --prefix frontend` | 4 passed in 11.1s; no API requests during complete workflow |
+| `./scripts/test.sh` | 140 passed in 68.10s; migrations and Ruff passed |
+| `docker compose config --quiet`, `docker compose up --build -d --wait`, `./scripts/smoke.sh` | Passed in original workspace; all required services healthy, user volumes retained |
+| `AUDIRE_QA_TREE=$(git write-tree) AUDIRE_QA_PILOT=1 ./scripts/qa_fresh.sh` | Fresh keyless Docker build/startup, 7 browser tests (33.3s), 1 post-recreation test (1.4s), persistence and DB-outage recovery passed |
+
+New browser coverage plays all three native sample WAVs, reviews languages, blocks wrong sample times, approves, queues local simulated calls, repeats/acknowledges/requests callback/simulates no answer, verifies actual local metrics and refresh persistence, creates a classroom/draft, checks nine mobile routes for overflow and keyboard reset focus, and confirms backend/Twilio/pilot routes return 404. Standalone production startup does not receive backend/provider settings or a runtime preview flag. Normal Docker tests prove its real API/session/worker/audio/persistence workflows remain operational; no live carrier call occurred.
+
+Initial preview test failures were test-fixture/selector mistakes (required-label star and missing notice text), corrected without weakening assertions. A blocked localStorage getter is guarded both during command access and summary rendering so a privacy policy produces an actionable error instead of an error boundary. During implementation, preview metrics were aligned to documented delivery/attempt denominators, unresolved-person overlap and first-attempt timing; translation edits clear derived audio/review and storage failures cannot return successful saves. Final tests pass.
+
+**Security boundary:** preview identity/approvals/consent are editable local presentation records. They cannot authenticate a user or authorize backend calls. The opt-in build cannot access the backend, pilot or Twilio proxies and ignores provider credentials; normal builds retain localhost Host/same-origin/session protections. No existing public backend restriction was relaxed. Only fictional CC0 sample audio is public; no parent phones/private generated audio/keys are copied. Browser speech remains separately labelled and may use a browser/OS voice service. This is not a renewed claim of production security.
+
+Remaining findings for this mode:
+
+- **Medium / intended limitation:** browser-local data/approvals are neither secure nor shared/durable across devices. Use fictional information, never real school contacts; this mode is unsuitable for production.
+- **Medium / integration unavailable:** arbitrary notices need manual details/translations and have no bundled call audio. No live AI, Sarvam or telephony is connected in the preview.
+- **Low / validation outstanding:** actual Vercel project, deployment URL, judge access settings and HTTPS workflow have not been verified; follow VERCEL_PREVIEW.md after importing.
+- **Low / operational limit:** use one browser tab for recording; blocked/full/corrupt browser storage requires enabling storage, freeing space or explicit reset. Limits are documented and errors are visible.
+
+Evidence: `/tmp/audire-preview-{unit-tests,typecheck,build,browser,backend-tests}.log`, `/tmp/audire-preview-results.json`, `/tmp/audire-preview-playwright`, and `/tmp/audire-phase8-clean-HrHCzp/evidence`. The Docker regression snapshot is `189a1747623e73099c335041d6a981d4b5802434`; later preview-only metric/doc edits are covered by final preview checks. User data volumes were preserved. Earlier phase evidence below remains historical, not a new live-provider verification.
+
+
 After the Phase 9 merge, GitHub rejected the owner's push because a revoked credential remained in unpublished commit history. Both Gemini and Sarvam values were removed from credential-bearing unpublished commits and all descendants/local phase branches were updated, preserving original authors, timestamps, messages, merge topology and all published commits. No GitHub bypass, force push, remote mutation or history fabrication was performed.
 
 Verification before moving refs: both exact former values were absent from **every outgoing blob**, the final release tree was byte-for-byte identical to the tested tree, and origin/main was unchanged and remains an ancestor of local main. The repository credential guard now reports no historical credential-bearing example in reachable main history. Documentation was then updated to record remediation. Runtime source was unchanged, so prior build/browser evidence still applies. Old SHA references in the dated audit ledger below describe the pre-remediation history; local reflogs/unreachable objects can retain the old objects but are not part of a normal branch push. Do not push old SHAs or restore those values.

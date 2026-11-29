@@ -25,3 +25,6 @@ audio-data/
 evidence/
 frontend/test-results/
 frontend/playwright-report/
+
+# Local Vercel project links/build metadata may contain account identifiers.
+.vercel/

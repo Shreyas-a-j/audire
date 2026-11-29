@@ -4,3 +4,9 @@
 @import "./screens.css";
 @import "./welcome.css";
 @import "./responsive.css";
+
+/* The public preview is an explicit separate product mode, never a backend fallback. */
+.browser-preview-banner { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.8rem 1.5rem; border-bottom:1px solid var(--border); background:var(--sage); color:var(--ink); font-size:.82rem; }
+.browser-preview-banner p { margin:.2rem 0 0; max-width:80ch; }
+.browser-preview-banner .button { flex-shrink:0; }
+@media(max-width:650px){.browser-preview-banner{align-items:flex-start;flex-direction:column;padding:.75rem 1rem;gap:.5rem;}}

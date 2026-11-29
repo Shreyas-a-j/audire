@@ -1,4 +1,5 @@
 "use client";
+import { PREVIEW_MODE, previewCopy } from "../../lib/preview/config";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -230,7 +231,7 @@ export default function Studio({
                   {dirty
                     ? "Unsaved changes"
                     : draft.savedAt
-                      ? "Saved to school database"
+                      ? previewCopy("Saved to school database")
                       : "New draft"}
                 </span>
               </div>
@@ -303,7 +304,7 @@ export default function Studio({
                 <Users size={20} aria-hidden="true" />
               </div>
               <PreviewLabel>
-                School database · consent-aware audience
+                {previewCopy(" School database · consent-aware audience ")}
               </PreviewLabel>
               <fieldset className="classroom-selector">
                 <legend>
@@ -425,8 +426,9 @@ export default function Studio({
               before approval.
               <br />
               <span className="muted">
-                Processing saves the draft, extracts supported details and opens
-                teacher verification. The active provider is shown there.
+                {PREVIEW_MODE
+                  ? "Processing saves this browser draft and opens predefined sample hints or manual fields. No AI service runs."
+                  : "Processing saves the draft, extracts supported details and opens teacher verification. The active provider is shown there."}
               </span>
             </p>
             <div className="button-group">
@@ -460,14 +462,17 @@ export default function Studio({
         </fieldset>
       </form>
       <p className="privacy-note">
-        Choose Save or Process to store your draft in the school database.
-        Unsaved changes remain in this tab until saving.
+        {previewCopy(
+          " Choose Save or Process to store your draft in the school database. Unsaved changes remain in this tab until saving. ",
+        )}
       </p>
       <Dialog
         open={newDialog}
         onClose={() => setNewDialog(false)}
         title="Start a fresh draft?"
-        description="This replaces the current draft in this tab. All previously saved drafts and approvals remain in the school database."
+        description={previewCopy(
+          "This replaces the current draft in this tab. All previously saved drafts and approvals remain in the school database.",
+        )}
       >
         <div className="dialog-actions">
           <Button variant="secondary" onClick={() => setNewDialog(false)}>
@@ -515,7 +520,9 @@ export default function Studio({
         open={recipientDialog}
         onClose={() => setRecipientDialog(false)}
         title="Choose individual parents"
-        description="Enrolled profiles from the school database. Only parents with granted consent can be selected."
+        description={previewCopy(
+          "Enrolled profiles from the school database. Only parents with granted consent can be selected.",
+        )}
       >
         <div className="recipient-list">
           {availableParents.length ? (

@@ -29,7 +29,7 @@ export type AnnouncementStatus =
   | "cancelled";
 export type ApiAnnouncement = Draft & {
   processingData?: {
-    provider: "local" | "gemini";
+    provider: "local" | "gemini" | "preview";
     reference: string;
     timezone: string;
     fallbackReason: string | null;

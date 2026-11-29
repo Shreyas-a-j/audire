@@ -1,4 +1,6 @@
 import "server-only";
+import { PREVIEW_MODE } from "./preview/config";
+import { initialPreview, previewSnapshot } from "./preview/engine";
 import type { Snapshot, Summary } from "./types";
 
 async function get(path: string): Promise<unknown> {
@@ -48,6 +50,7 @@ function isSummary(value: unknown): value is Summary {
   );
 }
 export async function getSnapshot(): Promise<Snapshot> {
+  if (PREVIEW_MODE) return previewSnapshot(initialPreview());
   const [summary, health, ready] = await Promise.all([
     get("/api/v1/demo/summary"),
     get("/healthz"),
@@ -67,6 +70,7 @@ export async function getDemoSession(): Promise<{
   teacher: { id: string; name: string };
   school: { id: string; name: string };
 } | null> {
+  if (PREVIEW_MODE) return { demo: true, teacher: { id: "preview-teacher", name: "Demonstration teacher" }, school: { id: "preview-school", name: "AUDIRE browser preview school" } };
   const { cookies } = await import("next/headers");
   const token = (await cookies()).get("audire_demo")?.value;
   if (!token) return null;

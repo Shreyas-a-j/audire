@@ -1,4 +1,6 @@
 "use client";
+import { previewCopy } from "../../lib/preview/config";
+import { PREVIEW_MODE } from "../../lib/preview/config";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCheck, ClipboardCheck, Save } from "lucide-react";
 import { useWorkspace } from "../workspace-provider";
@@ -77,7 +79,7 @@ export default function Verification({ initialId }: { initialId?: string }) {
         <PageHeading
           eyebrow="Teacher verification"
           title="School records could not be loaded."
-          description="Your saved announcements remain in the database."
+          description={previewCopy("Your saved announcements remain in the database.")}
         />
         <Notice variant="warning">{loadError}</Notice>
       </>
@@ -215,13 +217,13 @@ export default function Verification({ initialId }: { initialId?: string }) {
         }
       >
         {approved
-          ? "The current revision and teacher verification are stored in the school database. Editing the announcement requires renewed approval."
+          ? previewCopy("The current revision and teacher verification are stored in the school database. Editing the announcement requires renewed approval.")
           : "Inspect the extraction, correct unknown or incorrect fields, then save verification to rerun source checks. Prepare and review the required language versions and listen to available audio."}
       </Notice>
       {activeAnnouncement.processingData && (
         <Panel
-          title={`Active provider: ${activeAnnouncement.processingData.provider === "local" ? "Local deterministic fallback" : "Gemini"}`}
-          description="Local parsing supports limited English notice formats, not unrestricted natural language."
+          title={`Active provider: ${activeAnnouncement.processingData.provider === "preview" ? "Browser preview · predefined sample / manual" : activeAnnouncement.processingData.provider === "local" ? "Local deterministic fallback" : "Gemini"}`}
+          description={PREVIEW_MODE ? "Exact sample hints and manual fields only. No AI service or backend parser is running." : "Local parsing supports limited English notice formats, not unrestricted natural language."}
         >
           <p>
             Creation reference:{" "}
@@ -344,10 +346,10 @@ export default function Verification({ initialId }: { initialId?: string }) {
           </Button>
           <p className="field-hint" id="approval-requirements">
             {approved
-              ? "The school database has the approved revision."
+              ? previewCopy("The school database has the approved revision.")
               : !eligible
                 ? "Complete event details, all four checks, required language reviews and an eligible audience. Save corrections to rerun failed checks."
-                : "Approval is stored in the database. It does not schedule calls."}
+                : previewCopy("Approval is stored in the database. It does not schedule calls.")}
           </p>
           <Button
             variant="ghost"
@@ -373,7 +375,7 @@ export default function Verification({ initialId }: { initialId?: string }) {
         open={confirmation}
         onClose={() => !busy && setConfirmation(false)}
         title="Save teacher approval?"
-        description="The server will validate the current revision, structured details, consent eligibility and every confirmation. This will not place calls."
+        description={previewCopy("The server will validate the current revision, structured details, consent eligibility and every confirmation. This will not place calls.")}
       >
         <dl className="detail-list">
           <div>
