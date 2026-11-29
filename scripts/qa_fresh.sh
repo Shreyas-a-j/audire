@@ -22,6 +22,8 @@ services:
   backend:
     image: audire-phase8-qa-backend:local
     environment: &keyless
+      PILOT_ENABLED: 'false'
+      PILOT_ACCESS_TOKEN: ''
       DEMO_MODE: 'true'
       SEED_DEMO: 'true'
       EXTRACTION_PROVIDER: local
@@ -46,6 +48,20 @@ services:
   frontend:
     image: audire-phase8-qa-frontend:local
 YAML
+if [ "${AUDIRE_QA_PILOT:-0}" = 1 ]; then
+  cat > "$qa_root/compose.pilot-qa.yml" <<'YAML'
+services:
+  backend:
+    environment: &pilot-test
+      PILOT_ENABLED: 'true'
+      PILOT_ACCESS_TOKEN: 'operator-test-token-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'
+      LIVE_ALLOWED_NUMBERS: '+12025550101,+12025550102,+12025550103,+12025550104'
+      DELIVERY_MAX_ATTEMPTS: '1'
+  worker:
+    environment: *pilot-test
+YAML
+  export COMPOSE_FILE="$COMPOSE_FILE:$qa_root/compose.pilot-qa.yml"
+fi
 # Explicit project names make it impossible to reuse the user's default volumes.
 if docker volume inspect "${qa_project}_postgres_data" >/dev/null 2>&1; then
   printf '%s\n' 'Refusing a non-fresh QA project' >&2
@@ -53,7 +69,8 @@ if docker volume inspect "${qa_project}_postgres_data" >/dev/null 2>&1; then
 fi
 original_running=$(env -u COMPOSE_PROJECT_NAME -u COMPOSE_FILE docker compose -f "$repo/docker-compose.yml" ps --status running --services | sed -n '/^frontend$/p')
 restore() {
-  docker compose stop > "$qa_root/evidence/qa-stop.log" 2>&1 || true
+  docker compose logs --no-color > "$qa_root/evidence/runtime.log" 2>&1 || true
+  docker compose down > "$qa_root/evidence/qa-stop.log" 2>&1 || true
   if [ "$original_running" = frontend ]; then
     env -u COMPOSE_PROJECT_NAME -u COMPOSE_FILE docker compose -f "$repo/docker-compose.yml" start frontend >> "$qa_root/evidence/restore.log" 2>&1 || true
   fi

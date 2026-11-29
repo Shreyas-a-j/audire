@@ -88,6 +88,10 @@ A fresh database automatically migrates and seeds one fictional school/teacher, 
 
 All demonstration phone fields are NULL; `demo:` references cannot be dialled. Your new records persist through browser refresh and container recreation. PostgreSQL and generated audio use separate named volumes. Stop with Ctrl+C or `docker compose stop`; `docker compose down` preserves named volumes. **Do not use `docker compose down -v` unless intentionally deleting all local data.**
 
+## Four-phone live prototype (opt-in)
+
+For the controlled real-phone trial, use the separate [live trial setup](docs/LIVE_TRIAL.md) and `/pilot` operator page. It enrolls exactly four consented/verified allowlisted phones, retains teacher review and uses real Twilio jobs/keypad callbacks. Default startup remains simulation. Live account/handset success remains unverified until the actual test; a trial key alone is insufficient.
+
 ## Optional provider configuration
 
 Default judging needs none of these settings. [.env.example](.env.example) contains blank credential placeholders. If intentionally testing optional integrations, copy it to an ignored `.env` and supply your own server-side settings, then recreate the services. Never commit credentials. Settings displays configuration status, not successful connectivity.

@@ -59,6 +59,7 @@ export default async function Welcome() {
             Password-free demonstration session. Fictional profiles. No real
             calls.
           </p>
+          <p><a href="/pilot">Open the private four-phone live pilot</a></p>
         </div>
         <div
           className="welcome-preview"

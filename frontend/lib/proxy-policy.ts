@@ -2,6 +2,8 @@
 export function allowedApiPath(parts: string[]): boolean {
   if (!parts.length || parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part)))
     return false;
+  if (parts[0] === "pilot")
+    return parts.length === 2 && ["session", "contacts"].includes(parts[1]);
   if (parts[0] === "demo")
     return parts.length === 2 && ["session", "workflow"].includes(parts[1]);
   return [

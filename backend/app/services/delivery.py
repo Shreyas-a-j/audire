@@ -160,6 +160,11 @@ class DeliveryService:
                 if not parent.is_demo:
                     return "simulation_requires_demo_contact"
             elif delivery.delivery_mode == "live":
+                if (
+                    self.session.get(School, announcement.school_id).code == "AUDIRE-PILOT"
+                    and next_live_window(self.now, self.settings) > self.now
+                ):
+                    return "pilot_quiet_hours"
                 validate_live(
                     parent, self.session.get(School, announcement.school_id), self.settings
                 )
@@ -193,6 +198,20 @@ class DeliveryService:
                 "No consented, actively enrolled recipients are eligible.",
                 422,
             )
+        pilot_school = self.session.get(School, announcement.school_id)
+        if mode == "live" and pilot_school.code == "AUDIRE-PILOT":
+            if len(recipients) != 4:
+                raise ServiceError(
+                    "pilot_four_recipients",
+                    "Pilot dispatch requires exactly four eligible recipients.",
+                    422,
+                )
+            if next_live_window(self.now, self.settings) > self.now:
+                raise ServiceError(
+                    "pilot_quiet_hours",
+                    "Place pilot calls only between 09:00 and 18:00 IST; nothing was queued.",
+                    422,
+                )
         translations = {}
         for language in {parent.preferred_language for parent in recipients}:
             translations[language] = self.translation_for(announcement, language)

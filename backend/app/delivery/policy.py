@@ -43,6 +43,24 @@ def validate_live(parent: ParentContact, school: School, settings: Settings) -> 
         raise ServiceError(
             "demo_live_call_forbidden", "Demonstration contacts can never receive a live call.", 422
         )
+    if school.code == "AUDIRE-PILOT" and (
+        not settings.pilot_enabled
+        or settings.delivery_max_attempts != 1
+        or len({n.strip() for n in settings.live_allowed_numbers.split(",") if n.strip()}) != 4
+    ):
+        raise ServiceError(
+            "pilot_policy_required",
+            "Pilot requires activation, exactly four allowlisted phones and one attempt.",
+            422,
+        )
+    if (
+        parent.phone_e164
+        and parent.phone_e164.startswith("+91")
+        and (settings.twilio_voice_number or "").startswith("+91")
+    ):
+        raise ServiceError(
+            "india_caller_id_invalid", "Twilio calls to India require a non-Indian caller ID.", 422
+        )
     if not live_ready(settings):
         raise ServiceError(
             "live_calling_disabled",

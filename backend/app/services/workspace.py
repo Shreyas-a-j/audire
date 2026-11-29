@@ -18,6 +18,7 @@ from app.models import (
     Classroom,
     Enrollment,
     ParentContact,
+    School,
     Teacher,
 )
 from app.processing.engine import extract_notice, verify
@@ -137,7 +138,8 @@ class WorkspaceService:
         consent: str | None = None,
     ) -> list[dict]:
         query = select(ParentContact).where(
-            ParentContact.school_id == self.teacher.school_id, ParentContact.is_demo.is_(True)
+            ParentContact.school_id == self.teacher.school_id,
+            ParentContact.is_demo.is_(self.session.get(School, self.teacher.school_id).is_demo),
         )
         if search:
             query = query.where(
@@ -161,6 +163,10 @@ class WorkspaceService:
         ]
 
     def save_parent(self, body: ParentInput, identifier: UUID | None = None) -> dict:
+        if identifier is None and not self.session.get(School, self.teacher.school_id).is_demo:
+            raise ServiceError(
+                "pilot_contacts_only", "Enroll four phones through the private pilot screen.", 422
+            )
         row = (
             self.repo.parent(identifier, lock=True)
             if identifier

@@ -45,8 +45,15 @@ CookieToken = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
 
 
 def require_teacher(
-    session: Database, settings: Configuration, audire_demo: CookieToken = None
+    session: Database,
+    settings: Configuration,
+    audire_demo: CookieToken = None,
+    audire_pilot: Annotated[str | None, Cookie()] = None,
 ) -> Teacher:
+    if audire_pilot:
+        from app.services.pilot import current_pilot
+
+        return current_pilot(session, settings, audire_pilot)
     return current_session(session, settings, audire_demo)[1]
 
 
@@ -56,6 +63,7 @@ Actor = Annotated[Teacher, Depends(require_teacher)]
 @router.post("/demo/session", response_model=SessionOutput)
 def enter_demo(response: Response, session: Database, settings: Configuration) -> dict:
     token, row, teacher = create_session(session, settings)
+    response.delete_cookie("audire_pilot", path="/")
     response.set_cookie(
         COOKIE_NAME, token, max_age=SESSION_SECONDS, httponly=True, samesite="lax", path="/"
     )

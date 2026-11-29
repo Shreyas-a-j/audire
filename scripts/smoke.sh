@@ -59,9 +59,9 @@ PY
 docker compose exec -T backend python - <<'PY'
 import json
 from urllib.request import urlopen
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from app.db.session import SessionLocal
-from app.models import ParentContact
+from app.models import ParentContact, School
 for path in ('/healthz', '/readyz', '/api/v1/demo/summary'):
     with urlopen('http://localhost:8000' + path, timeout=10) as response:
         data = json.load(response)
@@ -71,6 +71,6 @@ for path in ('/healthz', '/readyz', '/api/v1/demo/summary'):
             assert data['answered_calls'] >= 20 and data['acknowledged_deliveries'] >= 10
         print('PASS', path, json.dumps(data, ensure_ascii=False))
 with SessionLocal() as session:
-    assert session.scalar(select(func.count()).select_from(ParentContact).where(ParentContact.phone_e164.is_not(None))) == 0
+    assert session.scalar(select(func.count()).select_from(ParentContact).join(School).where(or_(ParentContact.is_demo.is_(True), School.is_demo.is_(True)), ParentContact.phone_e164.is_not(None))) == 0
 print('PASS demonstration contacts have no dialable phone numbers')
 PY

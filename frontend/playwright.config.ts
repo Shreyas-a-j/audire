@@ -10,8 +10,10 @@ export default defineConfig({
   retries: 0,
   timeout: 90000,
   expect: { timeout: 10000 },
-  testIgnore:
-    process.env.AUDIRE_QA_RESTART === "1" ? [] : ["**/restart.spec.ts"],
+  testIgnore: [
+    ...(process.env.AUDIRE_QA_RESTART === "1" ? [] : ["**/restart.spec.ts"]),
+    ...(process.env.AUDIRE_QA_PILOT === "1" ? [] : ["**/pilot.spec.ts"]),
+  ],
   outputDir: process.env.AUDIRE_QA_OUTPUT ?? "/tmp/audire-phase8-playwright",
   reporter: [
     ["list"],

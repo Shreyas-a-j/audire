@@ -42,4 +42,26 @@ test("saved roster, draft and explicit parent responses survive container recrea
     page.getByRole("textbox", { name: "Announcement title", exact: true }),
   ).toHaveValue(roster.title);
   await context.close();
+  if (process.env.AUDIRE_QA_PILOT === "1") {
+    const pilot = JSON.parse(await readFile(`${folder}/pilot.json`, "utf8"));
+    const operator = await browser.newContext({
+      storageState: `${folder}/pilot-session.json`,
+    });
+    const pilotPage = await operator.newPage();
+    await pilotPage.goto("/pilot");
+    await expect(pilotPage.getByText(/Saved status: approved/)).toBeVisible();
+    const state = await (
+      await operator.request.get("/api/backend/pilot/session")
+    ).json();
+    expect(state.contacts).toHaveLength(4);
+    const notice = await (
+      await operator.request.get(`/api/backend/announcements/${pilot.id}`)
+    ).json();
+    expect(notice.recipientCount).toBe(4);
+    expect(notice.review.approvedAt).not.toBeNull();
+    expect(
+      await (await operator.request.get("/api/backend/deliveries")).json(),
+    ).toEqual([]);
+    await operator.close();
+  }
 });

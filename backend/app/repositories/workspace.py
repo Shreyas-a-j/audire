@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ServiceError
-from app.models import Announcement, Classroom, Enrollment, ParentContact, Teacher
+from app.models import Announcement, Classroom, Enrollment, ParentContact, School, Teacher
 
 
 class WorkspaceRepository:
@@ -31,7 +31,7 @@ class WorkspaceRepository:
         query = select(ParentContact).where(
             ParentContact.id == identifier,
             ParentContact.school_id == self.school_id,
-            ParentContact.is_demo.is_(True),
+            ParentContact.is_demo.is_(self.session.get(School, self.school_id).is_demo),
         )
         row = self.session.scalar(
             query.with_for_update().execution_options(populate_existing=True) if lock else query
@@ -73,7 +73,7 @@ class WorkspaceRepository:
             .join(Classroom, Classroom.id == Enrollment.classroom_id)
             .where(
                 ParentContact.school_id == self.school_id,
-                ParentContact.is_demo.is_(True),
+                ParentContact.is_demo.is_(self.session.get(School, self.school_id).is_demo),
                 ParentContact.consent_status == "granted",
                 Enrollment.school_id == self.school_id,
                 Enrollment.is_active.is_(True),

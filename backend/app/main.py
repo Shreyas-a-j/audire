@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 
 from app.api.delivery_routes import router as delivery_router
 from app.api.insight_routes import router as insight_router
+from app.api.pilot_routes import router as pilot_router
 from app.api.routes import router
 from app.api.telephony_routes import router as telephony_router
 from app.api.workspace_routes import router as workspace_router
@@ -33,6 +34,7 @@ def create_app() -> FastAPI:
     app.include_router(delivery_router)
     app.include_router(insight_router)
     app.include_router(telephony_router)
+    app.include_router(pilot_router)
     return app
 
 

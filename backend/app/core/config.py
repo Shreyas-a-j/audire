@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     ai_api_key: SecretStr | None = None
     translation_api_key: SecretStr | None = None
     speech_api_key: SecretStr | None = None
+    pilot_enabled: bool = False
+    pilot_access_token: SecretStr | None = None
     live_calling_enabled: bool = False
     live_onboarding_confirmed: bool = False
     telephony_provider: str = "simulation"

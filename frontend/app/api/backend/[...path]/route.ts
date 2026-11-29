@@ -46,7 +46,14 @@ async function proxy(
   }
   const headers = new Headers({ Accept: "application/json" });
   const token = request.cookies.get("audire_demo")?.value;
-  if (token) headers.set("Cookie", `audire_demo=${encodeURIComponent(token)}`);
+  const pilotToken = request.cookies.get("audire_pilot")?.value;
+  const cookie = [
+    token ? `audire_demo=${encodeURIComponent(token)}` : "",
+    pilotToken ? `audire_pilot=${encodeURIComponent(pilotToken)}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+  if (cookie) headers.set("Cookie", cookie);
   const range = request.headers.get("range");
   if (range && path.at(-1) === "audio") headers.set("Range", range);
   let body: string | undefined;

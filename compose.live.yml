@@ -1,0 +1,11 @@
+# Optional callback-only ingress. Tunnel localhost:8080, never the full teacher UI.
+services:
+  callbacks:
+    image: nginx:1.28-alpine
+    ports: ['127.0.0.1:8080:8080']
+    volumes: ['./scripts/callbacks.nginx.conf:/etc/nginx/conf.d/default.conf:ro']
+    networks: [app]
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
