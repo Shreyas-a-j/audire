@@ -1,5 +1,13 @@
 # AUDIRE implementation progress
 
+## Three-minute website pitch and hosting report — 29 November 2026
+
+Created `docs/DEMO_PITCH_3_MIN.md`: eight contiguous 00:00–03:00 segments, **370 narration words**, screen cues, short audio holds and rehearsal instructions for the existing keyless simulated-call website. At 140 words/minute the speech estimate is 2:39, leaving approximately 21 seconds for pauses/clicks; no recording timing or video is claimed. Wispr is external text entry; sample language/audio and local extraction are identified accurately. No verified real-phone or deployed-cloud claim is included.
+
+Created `docs/DEMO_PITCH_REPORT.md` and linked both files from the demonstration guide. Code inspection found that current localhost-only API Host enforcement rejects Vercel hostnames; frontend deployment alone also does not provision the Docker FastAPI/worker/PostgreSQL/audio topology. The report identifies public-demo security/origin adaptation, a hosted backend URL and persistent services, then actual deployed workflow checks as outstanding work. No host policy was relaxed, application/deployment configuration changed or deployment performed in this documentation task.
+
+Verification actually executed: narration word count and eight ordered contiguous time-marker checks, new-document local-link checks and `git diff --check`. No runtime tests/builds were rerun for documentation-only changes. The report distinguishes earlier prototype regression results from checks performed now. Current working local demonstration is the recording path until an interactive deployment is implemented and verified.
+
 ## Controlled four-phone prototype — 29 November 2026
 
 Implemented at the owner's explicit request after the nine-phase local release. The owner selected Twilio, reported a trial account and confirmed the four phone owners agreed. The owner currently sees only preset trial scenarios; actual custom Voice API eligibility remains unverified. No API credentials/real phone values were supplied to this implementation run and **no real call was placed**. Trial keys alone do not prove custom webhook/caller capability; the account may need provider enablement or an eligible upgraded configuration if it rejects custom calls.

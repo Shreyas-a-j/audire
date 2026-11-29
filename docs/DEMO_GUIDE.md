@@ -1,5 +1,7 @@
 # Judge demonstration — approximately three minutes
 
+For the timed presenter narration and screen cues, use [DEMO_PITCH_3_MIN.md](DEMO_PITCH_3_MIN.md). Hosting readiness is assessed separately in [DEMO_PITCH_REPORT.md](DEMO_PITCH_REPORT.md).
+
 Start with the README commands and open http://localhost:3000. No configuration or keys are needed. All parent identities are fictional; all phone interactions below are simulation. Use a fresh database for the baseline audience; existing teacher edits are preserved rather than reset.
 
 1. **Enter:** click **Start Demo**. The guide creates/resumes a saved sample with up to one consented parent per English, Hindi and Kannada language. Open **Open sample in studio**. The normal **Teacher dashboard** remains available from welcome.
