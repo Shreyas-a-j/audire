@@ -18,8 +18,8 @@ Updated **29 November 2026** after the owner explicitly chose a **frontend-only 
 - Main changed areas: `frontend/lib/preview/*`, API/server build-mode selection, preview-aware status copy, banner/reset, Vercel/build/test configuration and three licensed public sample WAVs. Backend models/services/migrations and Docker configuration are unchanged.
 - README, architecture/API/design/progress/QA/asset notices, deployment guide and pitch now distinguish the two modes. Detailed commands, initial test fixes and evidence paths are recorded in PROGRESS.md and QA_REPORT.md.
 
-## Deploy and validate
+## Public deployment verification
 
-Push local `main`, import `Shreyas-a-j/audire` into Vercel, set Root Directory `frontend`, confirm `npm run build:preview`, leave environment variables empty and deploy. Full instructions, recording path and the deployed-URL checklist are in [VERCEL_PREVIEW.md](VERCEL_PREVIEW.md). Do not enter real parent data or add API keys to this preview.
+The owner deployed [audire.vercel.app](https://audire.vercel.app/). Independent public-origin verification on **29 November 2026** passed **4 browser tests in 25.4s**, including Start Demo, three-language audio, review/approval, explicit simulated keypad responses, dashboard metrics, reload persistence, mobile/keyboard checks and disabled backend/pilot routes. The full workflow made no API requests. Test records stayed in isolated browser storage; no real call was made. Full setup and recording instructions remain in [VERCEL_PREVIEW.md](VERCEL_PREVIEW.md).
 
-Actual local verification is recorded in [PROGRESS.md](PROGRESS.md) and [QA_REPORT.md](QA_REPORT.md). **No Vercel project, public deployment URL, recorded video or real-phone integration was created or verified in this task.** The owner must validate Start Demo, audio, approval, keypad response and dashboard refresh on the resulting HTTPS URL before sharing it.
+Actual local and public-origin verification is recorded in [PROGRESS.md](PROGRESS.md) and [QA_REPORT.md](QA_REPORT.md). The frontend-only preview is available for recording and sharing. No recorded video, real-phone integration, live AI service, production backend deployment or Vercel account configuration is claimed as verified.

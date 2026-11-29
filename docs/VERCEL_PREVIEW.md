@@ -56,4 +56,6 @@ The preview E2E configuration starts the built standalone server at `127.0.0.1:3
 
 ## Deployment status
 
-Prepared and locally verified as described in the accompanying report/progress record. No Vercel account/project deployment or public URL has been created or verified in this task. Push, import and validate the actual deployment using the steps above before submitting its link.
+The owner deployed [audire.vercel.app](https://audire.vercel.app/). On **29 November 2026**, independent HTTP probes and the existing preview Playwright suite against that HTTPS origin passed: **4 tests in 25.4s**, 0 failures/skips. Verified Start Demo, native English/Hindi/Kannada WAV playback, teacher review/approval, simulated repeat/acknowledgement/callback/no-answer, locally derived analytics, refresh persistence, roster/draft persistence, mobile routes, keyboard reset and blocked-storage feedback. The complete judge flow made no `/api/` requests. `/pilot`, backend reads/writes and the Twilio proxy returned 404 as intended. No Vercel login was required to access the tested public pages.
+
+This verifies the public frontend-only experience at that time, not the Vercel account settings, production backend, real-phone calls, live AI providers, device-level Wispr dictation or a recorded video. Test data stayed in isolated test-browser storage. See QA_REPORT.md and PROGRESS.md for commands and evidence.

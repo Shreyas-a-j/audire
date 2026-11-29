@@ -1,5 +1,20 @@
 ## Push-protection remediation — latest addendum
 
+## Public Vercel preview verified — 29 November 2026
+
+The owner deployed **https://audire.vercel.app/**. Independent HTTP probes returned root **200** with AUDIRE and the Browser-only preview banner; `/pilot` and `/api/backend/classrooms` returned **404**. Ran the existing four preview browser tests against this public HTTPS origin, using a temporary Playwright config with that `baseURL`, no local web server, one worker, fresh isolated browser contexts and unchanged assertions:
+
+```sh
+node frontend/node_modules/@playwright/test/cli.js test --config=/tmp/audire-vercel-preview.config.mjs
+```
+
+Result: **4 passed in 25.4s, 0 failed/skipped**. Verified Start Demo, sample hints and date correction gate, native English/Hindi/Kannada audio playback, individual language reviews, explicit approval, simulated queue/answer/repeat/acknowledgement/callback/no-answer, actual browser-record analytics and reload persistence. All nine mobile workspace routes fit without horizontal overflow; keyboard reset/Escape/focus, roster/draft persistence and blocked-storage feedback passed. Direct backend reads/writes, Twilio callback proxy and private pilot returned 404. The complete workflow made **zero `/api/` requests**. Public pages were accessible without a Vercel login.
+
+Evidence: `/tmp/audire-vercel-preview-browser.log`, `/tmp/audire-vercel-preview-results.json`, `/tmp/audire-vercel-preview-playwright` (actual deployed review/phone/dashboard screenshots), and temporary `/tmp/audire-vercel-preview.config.mjs`. Test state existed only in fresh test-browser storage; no shared server records, teacher content, Docker data or real telephone destinations were modified. The web reader could not fetch the URL, so verification used direct HTTPS probes and real Chromium instead; those checks passed.
+
+README, deployment guide and pitch report now link the verified public preview. No application code/configuration changed during this public-URL check; prior backend/build results below were not rerun. This establishes the **frontend-only presentation** at the tested URL/time. Vercel account/project settings, live AI, real calling, production authentication/backend hosting, device-level Wispr dictation and a recorded demo video remain unverified or outside this check. The owner created the deployment; this agent verified its observable behavior. Earlier pending-deployment entries below describe their original pre-deployment state.
+
+
 ## Frontend-only preview addendum — 29 November 2026
 
 **Assessment:** local production preview workflow and original Docker regression checks pass. This is a separately labelled browser presentation, not deployment of the persistent backend. An actual Vercel deployment/public-URL smoke check remains outstanding; do not infer cloud readiness from a build alone.

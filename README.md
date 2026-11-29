@@ -4,6 +4,8 @@
 
 AUDIRE helps Indian school teachers turn dictated announcements into reviewed multilingual phone messages and track explicit parent acknowledgements. Teachers retain control over the facts, translations, audience and approval. Answering a call never counts as acknowledgement.
 
+**Online product preview:** [audire.vercel.app](https://audire.vercel.app/) — public HTTPS workflow checked on 29 November 2026.
+
 > Two modes: the full local Docker application and a separately labelled **frontend-only Vercel preview**. The preview uses fictional browser-local records, predefined sample language/audio and simulated responses. It has no backend, live AI or real calls. See [Vercel preview setup](docs/VERCEL_PREVIEW.md).
 
 ## Start the demonstration
