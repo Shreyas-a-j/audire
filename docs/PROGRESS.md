@@ -1,5 +1,12 @@
 # AUDIRE implementation progress
 
+## Voiceover aligned to the actual two-minute MP4 - 30 November 2026
+
+The owner requested narration specifically for the existing 120.04-second video. Added docs/VIDEO_VOICEOVER_2_MIN.md with **188 narration words**, 18 spoken cues from 0:00 to 2:00 and pauses matching the recorded English/Hindi/Kannada samples around 0:40, 0:47, 0:54 and 1:22. Timings come from output/video/capture-evidence.json. Updated README, the longer script's header and submission manifest so the correct script is easy to find. The older 289-word script remains an explicitly separate 2:45 alternative.
+
+Checked cue ordering, total word count and per-cue target speech rates (all below 151 words/minute), original MP4/PDF hashes, local links and whitespace. No presenter voiceover has been recorded or measured; rehearsal against the clip is required. No application/audio/video asset changed, so runtime/build tests were not rerun for this documentation-only update.
+
+
 ## Final requirements audit and submission artefacts - 30 November 2026
 
 Reviewed the owner's explicit prototype/GitHub/Docker/video/PDF/live-link rules. **Application/build requirements pass; the final submission is incomplete until the owner uploads a reviewed video to YouTube and supplies its real watch URL.** No portal submission or YouTube upload occurred. Current checklist: SUBMISSION_CHECKLIST.md; detailed actual-command evidence and failures: SUBMISSION_AUDIT.md; machine-readable artefact hashes/status: SUBMISSION_MANIFEST.json.

@@ -11,7 +11,8 @@ AUDIRE helps Indian school teachers turn dictated announcements into reviewed mu
 ## Submission files
 
 - [Pitch deck PDF](output/pdf/AUDIRE_Pitch_Deck.pdf): eight pages of selectable text covering problem/solution, users, dependencies and launch plan.
-- [Updated narration script](docs/DEMO_PITCH_3_MIN.md): 289 words, targeting 2:45 with a buffer under the three-minute limit.
+- [Voiceover for the supplied two-minute MP4](docs/VIDEO_VOICEOVER_2_MIN.md): 188 words, matched to actual screen changes and sample-audio pauses.
+- [Alternative longer narration](docs/DEMO_PITCH_3_MIN.md): 289 words for a separate 2:45 recording.
 - [Submission audit](docs/SUBMISSION_AUDIT.md) and [final checklist](docs/SUBMISSION_CHECKLIST.md): actual checks and remaining owner actions.
 - A captioned 120.04-second MP4 is prepared locally at `output/video/AUDIRE_Demo_Submission.mp4` and excluded from Git. **The owner still needs to upload a reviewed video to YouTube as Public or Unlisted and provide its actual link.** No YouTube upload is claimed.
 

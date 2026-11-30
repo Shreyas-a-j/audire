@@ -1,5 +1,7 @@
 # AUDIRE - submission demo narration
 
+**For the existing two-minute MP4, use [VIDEO_VOICEOVER_2_MIN.md](VIDEO_VOICEOVER_2_MIN.md).** The longer script below is for a separate recording.
+
 **Updated 30 November 2026:** shortened from the earlier 359-word version. Target **2:45 or less**, leaving a 15-second buffer under the contest's 3:00 maximum. Timings include clicks and brief audio; rehearse and check the exported video's actual duration. Read only the blockquotes.
 
 **Tagline:** A sent message is not necessarily a received message.

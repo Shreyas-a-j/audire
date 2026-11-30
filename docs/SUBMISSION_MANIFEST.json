@@ -25,5 +25,8 @@
   "artifactHashes": {
     "output/pdf/AUDIRE_Pitch_Deck.pdf": "fbb7c67d59c7f1e9b72983dbb1df57bcc572caa983d8d2b56ade4abe38f1a4da",
     "output/video/AUDIRE_Demo_Submission.mp4": "f86320b607e090b54374dd00a840de934c4c3317ce0a34805d179cd7762cb009"
-  }
+  },
+  "videoVoiceoverScript": "docs/VIDEO_VOICEOVER_2_MIN.md",
+  "videoVoiceoverWords": 188,
+  "videoVoiceoverMatchedDurationSeconds": 120.04
 }
