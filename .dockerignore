@@ -16,3 +16,6 @@ frontend/playwright-report/
 
 **/.env
 **/.env.*
+
+# Submission deck/video are not application runtime inputs.
+output/

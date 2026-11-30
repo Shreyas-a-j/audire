@@ -1,0 +1,29 @@
+{
+  "checkedOn": "2026-11-30",
+  "deadlineProvidedByUser": "30 Nov, 11:59 pm (contest timezone not independently verified)",
+  "repository": "https://github.com/Shreyas-a-j/audire",
+  "repositoryVisibility": "public",
+  "publishedFunctionalCommitTested": "2593a15e9963f4047e75f2283a35b1d8aaaa63fb",
+  "livePreview": "https://audire.vercel.app/",
+  "livePreviewMode": "frontend-only; fictional browser-local data",
+  "pitchDeck": "output/pdf/AUDIRE_Pitch_Deck.pdf",
+  "pitchDeckPages": 8,
+  "localDemoVideo": "output/video/AUDIRE_Demo_Submission.mp4",
+  "videoDurationSeconds": 120.04,
+  "videoFormat": "H.264/AAC MP4; captioned automated screen recording with matching CC0 sample audio, no presenter narration",
+  "youtubeUrl": null,
+  "submissionStatus": "INCOMPLETE_UNTIL_OWNER_UPLOADS_VIDEO_AND_SUBMITS",
+  "sourceFiles": 116,
+  "nonblankProductionSourceLines": 18503,
+  "tests": {
+    "backendPassed": 140,
+    "frontendUnitPassed": 54,
+    "publicBrowserPassed": 4,
+    "freshDockerBrowserPassed": 7,
+    "todayRestartOutageRehearsal": "blocked by Docker daemon permission-denied stop errors"
+  },
+  "artifactHashes": {
+    "output/pdf/AUDIRE_Pitch_Deck.pdf": "fbb7c67d59c7f1e9b72983dbb1df57bcc572caa983d8d2b56ade4abe38f1a4da",
+    "output/video/AUDIRE_Demo_Submission.mp4": "f86320b607e090b54374dd00a840de934c4c3317ce0a34805d179cd7762cb009"
+  }
+}

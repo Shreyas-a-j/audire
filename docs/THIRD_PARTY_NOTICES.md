@@ -28,3 +28,9 @@ Do not interpret permissive dependency licenses or CC0 samples as a license gran
 ### Frontend-only preview assets
 
 `frontend/public/preview-audio/meeting-{en,hi,kn}.wav` are byte-identical copies of three existing AUDIRE-authored fictional CC0-1.0 eSpeak NG sample outputs in `backend/assets/demo-audio`. Their original license notice is copied alongside them. No eSpeak executable, voice database, third-party voice recording, provider-generated private audio or real contact information is added. The original notice covers the twelve-file source collection; the public preview redistributes only the three meeting WAVs. Project licensing is unchanged.
+
+### Submission PDF and video
+
+The text-first submission PDF embeds subsets of Lato, by Lukasz Dziedzic, under SIL Open Font License 1.1. The installed font package's notice and license are retained in `docs/licenses/Lato-OFL.txt`. This does not change the project's license. No font installer or authoring dependency is added to application startup.
+
+The captioned submission MP4 is an actual isolated Chromium capture of AUDIRE's public fictional preview. It includes brief excerpts from the same existing CC0 English/Hindi/Kannada demonstration WAVs at their recorded playback cues. It has no presenter narration, third-party music, real parent details or real-phone recording. The caption font is rendered into the video. Raw captures and the upload MP4 stay local under ignored `output/video/`; the reviewed PDF is committed.

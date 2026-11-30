@@ -28,3 +28,6 @@ frontend/playwright-report/
 
 # Local Vercel project links/build metadata may contain account identifiers.
 .vercel/
+
+# Local submission video captures; upload the reviewed MP4 to YouTube separately.
+output/video/

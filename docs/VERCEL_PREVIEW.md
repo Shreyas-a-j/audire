@@ -25,7 +25,7 @@ Configuration references: [Vercel monorepos and Root Directory](https://vercel.c
 7. Open **Overview**. Counts/rates use this browser’s recorded actions with the displayed denominators. Refresh and verify the saved result remains. No pilot improvements or live-provider activity are invented.
 8. Test at mobile width. Confirm every navigation screen loads, native audio works and the reset dialog supports keyboard/Escape. Check `/pilot` and `/api/backend/classrooms` return 404.
 
-Narration: [DEMO_PITCH_3_MIN.md](DEMO_PITCH_3_MIN.md). No demo video has been recorded by this change.
+Narration: [DEMO_PITCH_3_MIN.md](DEMO_PITCH_3_MIN.md). The 30 November submission package now includes a locally prepared 120.04-second captioned preview recording; no YouTube upload is claimed. See [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md).
 
 ## Local production verification
 

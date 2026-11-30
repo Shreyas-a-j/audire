@@ -8,6 +8,13 @@ AUDIRE helps Indian school teachers turn dictated announcements into reviewed mu
 
 > Two modes: the full local Docker application and a separately labelled **frontend-only Vercel preview**. The preview uses fictional browser-local records, predefined sample language/audio and simulated responses. It has no backend, live AI or real calls. See [Vercel preview setup](docs/VERCEL_PREVIEW.md).
 
+## Submission files
+
+- [Pitch deck PDF](output/pdf/AUDIRE_Pitch_Deck.pdf): eight pages of selectable text covering problem/solution, users, dependencies and launch plan.
+- [Updated narration script](docs/DEMO_PITCH_3_MIN.md): 289 words, targeting 2:45 with a buffer under the three-minute limit.
+- [Submission audit](docs/SUBMISSION_AUDIT.md) and [final checklist](docs/SUBMISSION_CHECKLIST.md): actual checks and remaining owner actions.
+- A captioned 120.04-second MP4 is prepared locally at `output/video/AUDIRE_Demo_Submission.mp4` and excluded from Git. **The owner still needs to upload a reviewed video to YouTube as Public or Unlisted and provide its actual link.** No YouTube upload is claimed.
+
 ## Start the demonstration
 
 Requires Git and Docker Engine/Desktop with Docker Compose v2 or later. The first build needs internet access to download images and locked dependencies. No host Node/Python installation, external database, `.env` or API key is required.
@@ -160,6 +167,6 @@ The owner confirmed revocation of previously committed provider keys during Phas
 
 ## Future scope and submission
 
-Next steps include authenticated school/teacher roles, real consent onboarding, richer parser/language evaluation, native-language keypad prompts, operational reconciliation, monitoring/retention/backups and controlled live-provider validation. No pilot results or recorded demo video are claimed.
+Next steps include authenticated school/teacher roles, real consent onboarding, richer parser/language evaluation, native-language keypad prompts, operational reconciliation, monitoring/retention/backups and controlled live-provider validation. No pilot results are claimed. A captioned browser-preview recording is now prepared locally; its YouTube upload remains an owner action.
 
 [Demo guide and narration script](docs/DEMO_GUIDE.md) · [release notes/results](docs/RELEASE_NOTES.md) · [submission checklist](docs/SUBMISSION_CHECKLIST.md) · [phase history](docs/PROGRESS.md).

@@ -35,7 +35,7 @@ If manually pasted wording differs, use the studio's **Try the judge’s sample*
 
 ## Concise video narration script
 
-Suggested 90–120 second narration; **no demo video has been recorded as part of this release**.
+Historical Docker narration below. For submission, use the updated [289-word script](DEMO_PITCH_3_MIN.md) or review the locally prepared 120.04-second captioned browser-preview MP4. Its YouTube upload is still pending; see [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md).
 
 “A sent message is not necessarily a received message. AUDIRE helps Indian school teachers turn a notice into reviewed multilingual communication and an explicit parent response.
 

@@ -1,5 +1,32 @@
 ## Push-protection remediation — latest addendum
 
+## Final requirements audit and submission artefacts - 30 November 2026
+
+Reviewed the owner's explicit prototype/GitHub/Docker/video/PDF/live-link rules. **Application/build requirements pass; the final submission is incomplete until the owner uploads a reviewed video to YouTube and supplies its real watch URL.** No portal submission or YouTube upload occurred. Current checklist: SUBMISSION_CHECKLIST.md; detailed actual-command evidence and failures: SUBMISSION_AUDIT.md; machine-readable artefact hashes/status: SUBMISSION_MANIFEST.json.
+
+### Verified now
+
+- GitHub metadata plus anonymous REST/clone confirm public `Shreyas-a-j/audire`, default `main`. Published functional revision `2593a15e9963f4047e75f2283a35b1d8aaaa63fb` was cloned into `/tmp/audire-submission-public-9WK3lg` with no `.env`. It has 116 production source files, **19,185 physical / 18,503 nonblank lines**, excluding dependencies/generated/lock/test/doc/asset/utility files. Optional credential examples are blank; no old credential locations were reported by the existing full-local-history guard. No history or lines were manufactured.
+- `COMPOSE_PROJECT_NAME=audire_submission_tests ./scripts/test.sh`: **140 passed in 38.05s**, migration drift/round trip and Ruff passed (64 files formatted). `npm run test --prefix frontend`: **54 passed**. `npm run typecheck --prefix frontend` and `npm run build --prefix frontend`: passed. Docker Compose configuration passed in the workspace and clean public checkout.
+- Public-preview browser suite at https://audire.vercel.app/: **4 passed in 24.6s**, unchanged assertions. Actual media playback, review/approval, phone responses/analytics, persistence, mobile/keyboard, error states and disabled backend/pilot paths passed. Evidence: `/tmp/audire-submission-live-tests.log`, `/tmp/audire-submission-live-results.json`.
+- Fresh public-checkout Docker build/startup: four healthy services, automatic migrations/demo initialization, no `.env`/keys, internal frontend `0.0.0.0:3000` confirmed. **7 Docker browser tests passed in 25.6s**. The original occupied host port 3000 still served AUDIRE HTTP 200; the isolated check remapped its host port to 3300. Root Compose is unchanged.
+
+### New deliverables / script change
+
+- **Eight-page text-readable PDF:** `output/pdf/AUDIRE_Pitch_Deck.pdf`, 794 extracted words, 47,165 bytes. It covers problem/solution, users and sourced national school context, voice/AI/telephony/hosting dependencies with cost/outage fallbacks, and a proposed launch plan. All pages rendered and layouts inspected; pypdf checks confirm selectable text and required subject coverage. Source content: docs/PITCH_DECK.md; optional generator: scripts/build_pitch_deck.py. Market source: PIB Research UDISE+ 2025-26 (17 Aug 2026); targets/assumptions are explicitly not actual traction.
+- **Actual local demo video:** `output/video/AUDIRE_Demo_Submission.mp4`, **120.04 seconds**, 3,563,877 bytes, H.264/AAC. Actual isolated Chromium recording of public preview actions, with captions and brief matching CC0 English/Hindi/Kannada WAV excerpts at their recorded playback cues. No presenter narration, real call, microphone capture or actual Wispr dictation is claimed. Captured one explicit acknowledgement with **zero backend API requests**. Full video decode, selected-frame review, ffprobe length/streams and nonzero audio samples for all three languages passed. Capture/timing evidence stays in ignored output/video; capture/package scripts are committed. Owner must review the full clip and upload it as Public/Unlisted to YouTube; it is not yet a YouTube deliverable.
+- **Narration updated:** docs/DEMO_PITCH_3_MIN.md shortened from **359 to 289 words**, with a **2:45 target** and 15-second contest-limit buffer. The script is for an optional human-narrated recording and is not a timed voiceover for the shorter MP4. Existing links remain stable.
+- Corrected stale branch/publication/video checklist statements. Added README deliverable links and Lato font licensing notice. Project license unchanged. Video/raw capture files stay out of Git; output artefacts stay out of Docker build context. Application services/models/schema/frontend behavior are unchanged.
+
+### Unavailable verification / remaining owner steps
+
+The unmodified Docker rehearsal could not stop the original host-3000 container (`permission denied`). A separate-port rerun passed fresh startup and seven browser tests, then the same daemon stop error blocked container recreation, database-outage testing and cleanup. Whole runner exited nonzero (143); **today's restart/outage rechecks are not claimed as passed**. Evidence: `/tmp/audire-phase8-clean-0fry4S/evidence`; initial blocked run: `/tmp/audire-phase8-clean-7en1m0/evidence`. Isolated `audire_qa_1796048233` / `audire_submission_tests` containers remain until the operator fixes Docker permissions. Original user volumes were preserved. No host privilege/security/volume changes were attempted.
+
+A first recording attempt timed out on an unnecessary final navigation and was discarded; the successful recording uses DOM-ready navigation and holds the dashboard at closing. A first live-test invocation referenced an expired temporary config and collected no tests; recreating it produced the four passes above. These are harness/network limitations, not hidden successful test claims.
+
+Owner actions: review the PDF and MP4, upload the chosen <=180-second video to YouTube, verify signed-out playback, push local `main`, then enter GitHub URL + actual YouTube URL + PDF (optional live URL) in the one final submission before the supplied deadline. Real provider/carrier validation, production authentication and actual school adoption remain outside this keyless prototype. The only missing mandatory external deliverable is a usable YouTube link; PDF attachment/final form submission remain owner actions.
+
+
 ## Public Vercel preview verified — 29 November 2026
 
 The owner deployed **https://audire.vercel.app/**. Independent HTTP probes returned root **200** with AUDIRE and the Browser-only preview banner; `/pilot` and `/api/backend/classrooms` returned **404**. Ran the existing four preview browser tests against this public HTTPS origin, using a temporary Playwright config with that `baseURL`, no local web server, one worker, fresh isolated browser contexts and unchanged assertions:

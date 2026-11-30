@@ -1,5 +1,7 @@
 # AUDIRE — Phase 9 release notes
 
+Submission update, 30 November 2026: a text-readable eight-page pitch PDF, a 120.04-second captioned browser-preview MP4 and a shortened 289-word narration script are now prepared. The owner must still review/upload the video to YouTube and submit its actual URL. Current requirement audit and Docker-host limitations supersede older publication/video checklist statements below; see [SUBMISSION_AUDIT.md](SUBMISSION_AUDIT.md).
+
 Release date: **28 November 2026**. Scope: final hackathon packaging and validation; no new product features, database migration or live activation.
 
 ## Delivered product

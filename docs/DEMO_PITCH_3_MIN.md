@@ -1,69 +1,66 @@
-# AUDIRE — three-minute website demo pitch
+# AUDIRE - submission demo narration
+
+**Updated 30 November 2026:** shortened from the earlier 359-word version. Target **2:45 or less**, leaving a 15-second buffer under the contest's 3:00 maximum. Timings include clicks and brief audio; rehearse and check the exported video's actual duration. Read only the blockquotes.
 
 **Tagline:** A sent message is not necessarily a received message.
 
-**Format:** One presenter, screen recording and short audio excerpts. Target duration: **3:00**, subject to rehearsal. Timings include clicks and pauses; do not read the screen directions aloud. This script targets the **frontend-only browser preview** configured for Vercel. Fictional data and responses stay in this browser; it does not demonstrate the PostgreSQL backend, real calls or live AI. No recording or cloud deployment is claimed by this file.
+This script describes the public, frontend-only preview at https://audire.vercel.app/. The repository also contains the separate PostgreSQL-backed Docker application. Keep the browser-preview and audio-source labels visible.
 
-## 0:00–0:20 · The problem
+## 0:00-0:18 - Problem
 
-*Screen: Welcome page. Hold on the product name and communication journey.*
+*Welcome page. Hold the product name briefly.*
 
-> A school sends a notice. One parent misses it in a busy chat. Another struggles with the language. The teacher still does not know who understood it. AUDIRE starts with a simple idea: a sent message is not necessarily a received message.
+> A school sends a notice, but a parent misses it in a busy chat or struggles with the language. Teachers still have to chase replies. AUDIRE starts with one idea: a sent message is not necessarily a received message.
 
-## 0:20–0:40 · The promise
+## 0:18-0:34 - Product and scope
 
-*Screen: Point to the workflow, then choose Start Demo.*
+*Click Start Demo, then Open sample in studio.*
 
-> AUDIRE is a voice-first communication platform for Indian schools. Teachers prepare notices, verify details and review parents’ preferred languages. Parents acknowledge or request a callback. Today’s browser-only preview uses fictional contacts and local records. No backend or live calls are connected.
+> AUDIRE helps Indian schools prepare reviewed multilingual notices and track explicit parent responses. This public preview uses fictional records stored in this browser. The GitHub application also starts with Docker, without secret keys.
 
-## 0:40–1:05 · A teacher’s announcement
+## 0:34-0:57 - Teacher composition
 
-*Screen: Open sample in studio. Show the text editor and selected classroom/audience. Keep the exact sample unchanged for bundled language/audio support.*
+*Show the editor, selected classroom and consented recipients. Keep the sample body unchanged. Optional: if Wispr Flow is installed, genuinely dictate a short title, then review it.*
 
-> In the announcement studio, teachers dictate into this normal text field using the external Wispr Flow app, or type and paste. I’m using the provided meeting notice. I check the classroom and recipients, save the draft and process the announcement.
+> Teachers can dictate into these normal fields using the external Wispr Flow app, or type and paste. I’m using the provided meeting notice. I check the classroom, consented recipients and priority, save the draft and process it.
 
-## 1:05–1:30 · Review before approval
+## 0:57-1:18 - Teacher verification
 
-*Screen: Verification. Point to date, time, venue, critical numbers and actual provider label. Avoid changing facts unless rehearsed.*
+*Point to the Browser preview provider label, absolute date, time, room and numbers.*
 
-> The preview opens predefined details for this exact sample and makes dates, times and important numbers visible for review. New text needs manual details here; no AI service runs. The teacher remains responsible for checking the original notice. Unresolved critical errors block approval, and edits require renewed review.
+> This exact sample opens predefined hints. New notices require manual details here; no live AI runs in this preview. The teacher checks the date, IST time, venue and important numbers. Unresolved critical errors block approval, and edits require renewed review.
 
-## 1:30–1:55 · Language and audio
+## 1:18-1:40 - Languages and approval
 
-*Screen: Switch English → Hindi → Kannada. Play one 3–4-second audio excerpt; pause it before speaking again. Confirm the required language reviews after genuinely reviewing them.*
+*Select English, Hindi and Kannada. Play one short audio excerpt, then pause it. Confirm all required language reviews and the four teacher checks; approve.*
 
-> I can inspect English, Hindi and Kannada versions and listen before approving. This exact sample uses predefined translations and bundled synthetic audio, clearly labelled. New announcements need manual translations here. Optional provider adapters belong to the separate backend application. After reviewing the required languages, I confirm the teacher checks and approve this revision.
+> Here are English, Hindi and Kannada versions with clearly labelled predefined translations and bundled synthetic audio. I review the required languages, listen and approve this revision. Optional live providers belong to the separate backend application.
 
-## 1:55–2:25 · Acknowledgement is an action
+## 1:40-2:10 - Parent acknowledgement
 
-*Screen: Prepare simulated delivery → Queue simulated calls → parent phone simulator. Select a ringing parent, Answer, play a brief excerpt and press 1. Show the saved result.*
+*Prepare simulated delivery, queue calls, open the phone simulator, answer, play a short excerpt and press 1.*
 
-> Approval does not send anything automatically. I explicitly queue simulated calls, choose a fictional parent, and answer. Notice that answered still means acknowledgement is pending. Pressing one saves an explicit acknowledgement. Two repeats the message; three requests a callback. These actions save explicit preview events in this browser, and the dashboard reads those same records.
+> Approval does not automatically send anything. I queue simulated calls, choose a fictional parent and answer. Answered still means acknowledgement is pending. Pressing one explicitly acknowledges the notice. Two repeats it; three requests a callback. These preview events are saved in this browser.
 
-## 2:25–2:45 · The teacher’s follow-up
+## 2:10-2:29 - Teacher follow-up
 
-*Screen: Overview. Select Simulated calls and this announcement. Allow polling to update; point to the actual acknowledgement and unresolved-recipient counts.*
+*Open Overview. Show actual counts and acknowledgement rate; optionally refresh once.*
 
-> Back on the dashboard, I can see saved acknowledgements, unresolved recipients and callback requests. Call answers and acknowledgements remain separate, and every rate shows its denominator. Teachers can see where follow-up is needed, instead of assuming that sending a notice completed the communication.
+> The dashboard updates from those saved events. Teachers can distinguish acknowledgements, callback requests and families still awaiting a response. Every rate has a denominator, and no pilot improvements or real-call results are invented.
 
-## 2:45–3:00 · Close
+## 2:29-2:45 - Close
 
-*Screen: Hold on the dashboard or return to the product name.*
+*Hold the dashboard or welcome page. Show the live URL.*
 
-> AUDIRE combines voice-first writing, multilingual preparation and explicit parent responses. This keyless preview demonstrates the experience; the separate backend and real telephony are not connected here. Our goal: follow a message through to acknowledgement. AUDIRE—listen, understand, connect.
+> AUDIRE brings voice-first writing, language review and parent responses into one workflow. Try the prototype at audire.vercel.app. Our next proof is a consented real-phone pilot. AUDIRE: listen, understand, connect.
 
-## Before recording
+## Recording and upload checklist
 
-For the separate Docker application, narrate the actual provider label and PostgreSQL-backed events only when recording that application. Do not use those claims over the frontend-only preview. Vercel instructions are in [VERCEL_PREVIEW.md](VERCEL_PREVIEW.md).
-
-- Rehearse against the actual running application. Aim for roughly 135–145 spoken words per minute, with the remaining time reserved for clicks/audio; trim pauses or use a slower pace after timing a real rehearsal.
-- Start with an editable guide sample, not an already dispatched notice. Start Demo can resume unfinished work, so inspect its saved status first. Keep another completed walkthrough available for troubleshooting without deleting existing data.
-- Fully review the exact source, translations and audio before filming; short video excerpts do not replace teacher review. Only confirm checks you have actually performed. Missing compatible browser voices are acceptable because bundled WAVs are available for the exact sample.
-- Check all required language reviews and the final approval path. Keep the preferred parent selection and target announcement identifiable. Queue simulated calls near the phone segment. Browser-preview calls remain pending until you interact; there is no background telephone worker or carrier timeout.
-- Use actual displayed counts. Do not promise a fixed percentage, number of acknowledged parents or response-time improvement. Do not present seeded history as a pilot outcome.
-- Keep the simulation/source labels visible. Do not call bundled audio live Sarvam output, describe local parsing as Gemini, claim four handsets received calls, or say Vercel deployment is working without verifying those facts.
-- Do not show .env, tokens, provider-console credentials or real phone numbers in the recording. No video or audio recording is supplied by this document.
-
-## If a click takes longer than planned
-
-Pause narration while the operation completes and shorten the next screen hold. Rehearse rather than hiding a failed request behind a success claim. The script is a three-minute target, not a measured recording. Vercel-specific blockers and the checks performed for this document are in [DEMO_PITCH_REPORT.md](DEMO_PITCH_REPORT.md).
+- Choose either your own narrated recording using this script, or the provided captioned automated screen recording after reviewing it. They have different pacing; this script is not a timed voiceover track for that MP4.
+- Keep the exact sample body unchanged for available sample translations/audio. You may dictate a short title with a real installed Wispr Flow app without changing the sample body. Never claim an automated capture demonstrated device-level Wispr dictation.
+- Review sample translations and audio fully before filming. Short excerpts in a video do not replace teacher review.
+- Keep simulation/provider labels visible. Preview processing is authored-sample/manual; audio is prerecorded synthetic CC0 output, not Sarvam. No real mobile has received a call in this walkthrough.
+- Use only actual displayed counts. Preview records are device-local; Docker persistence is a separate verified capability.
+- Export at **180 seconds or less**. Aim below 165 seconds, check the file's actual duration, then upload to YouTube as **Public or Unlisted**, not Private. Check playback while signed out.
+- Submit the actual YouTube URL, GitHub repository and PDF deck once. A local MP4 or script alone does not satisfy the YouTube requirement.
+- No video has been uploaded to YouTube by this repository task. See SUBMISSION_AUDIT.md for current evidence and remaining owner actions.

@@ -9,7 +9,7 @@ Updated **29 November 2026** after the owner explicitly chose a **frontend-only 
 - Exact-sample English/Hindi/Kannada authored translations and three playable CC0 eSpeak NG WAVs. Unknown announcements require manual details/translations; no fabricated live extraction, translation, back-translation or audio.
 - Explicit approval, consent/revision checks, answered-without-acknowledgement, repeat/callback/no-answer and locally derived analytics. These are browser presentation checks, not server security or proof of live calling.
 - Persistent preview banner, honest provider/status/storage copy, native reset confirmation, empty live/fixture activity and disabled backend/Twilio/pilot routes in this build.
-- Updated [three-minute pitch](DEMO_PITCH_3_MIN.md) narrates the browser preview accurately, including local event storage and predefined hints. The revised narration contains **359 words**, targeting three minutes including clicks/audio (rehearsal required). No video recording is claimed.
+- Updated [three-minute pitch](DEMO_PITCH_3_MIN.md) narrates the browser preview accurately, including local event storage and predefined hints. The 30 November revision contains **289 words**, targeting 2:45 including clicks/audio and a 15-second contest-limit buffer. An actual captioned automated recording is also prepared locally: **120.04 seconds**, with matching CC0 sample audio and no presenter narration. Its YouTube upload remains pending.
 
 ## Actual checks and changed areas
 
@@ -22,4 +22,4 @@ Updated **29 November 2026** after the owner explicitly chose a **frontend-only 
 
 The owner deployed [audire.vercel.app](https://audire.vercel.app/). Independent public-origin verification on **29 November 2026** passed **4 browser tests in 25.4s**, including Start Demo, three-language audio, review/approval, explicit simulated keypad responses, dashboard metrics, reload persistence, mobile/keyboard checks and disabled backend/pilot routes. The full workflow made no API requests. Test records stayed in isolated browser storage; no real call was made. Full setup and recording instructions remain in [VERCEL_PREVIEW.md](VERCEL_PREVIEW.md).
 
-Actual local and public-origin verification is recorded in [PROGRESS.md](PROGRESS.md) and [QA_REPORT.md](QA_REPORT.md). The frontend-only preview is available for recording and sharing. No recorded video, real-phone integration, live AI service, production backend deployment or Vercel account configuration is claimed as verified.
+Actual local and public-origin verification is recorded in [PROGRESS.md](PROGRESS.md) and [QA_REPORT.md](QA_REPORT.md). The frontend-only preview is available for recording and sharing. The local captioned recording is verified as an artefact, not uploaded to YouTube. Real-phone integrations, live AI, production backend deployment and Vercel account configuration remain unverified. See SUBMISSION_AUDIT.md for the final package and external Docker restart limitation.
